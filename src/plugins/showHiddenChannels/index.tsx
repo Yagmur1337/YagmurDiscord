@@ -515,9 +515,11 @@ export default definePlugin({
             if (channel == null || channel.isDM() || channel.isGroupDM() || channel.isMultiUserDM()) return false;
             if (["browse", "customize", "guide"].includes(channel.id)) return false;
 
-            return !PermissionStore.can(PermissionsBits.VIEW_CHANNEL, channel) || checkConnect && !PermissionStore.can(PermissionsBits.CONNECT, channel);
-        } catch (e) {
-            console.error("[ViewHiddenChannels#isHiddenChannel]: ", e);
+            const permissions = PermissionsBits as any;
+            if (!permissions || typeof permissions.VIEW_CHANNEL !== "bigint") return false;
+
+            return !PermissionStore.can(permissions.VIEW_CHANNEL, channel) || checkConnect && typeof permissions.CONNECT === "bigint" && !PermissionStore.can(permissions.CONNECT, channel);
+        } catch {
             return false;
         }
     },

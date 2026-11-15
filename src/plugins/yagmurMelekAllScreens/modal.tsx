@@ -6,7 +6,7 @@
 
 import ErrorBoundary from "@components/ErrorBoundary";
 import { reportError } from "@utils/yagmurMelekCrashReporter";
-import { closeModal, MediaEngineStore, Modal, openModal, React, SelectedChannelStore } from "@webpack/common";
+import { closeModal, Modal, openModal, React, SelectedChannelStore } from "@webpack/common";
 
 import {
     getActiveSession,
@@ -188,7 +188,7 @@ export function AllScreensModal() {
                             <line x1="12" y1="16" x2="12" y2="12" />
                             <line x1="12" y1="8" x2="12.01" y2="8" />
                         </svg>
-                        <span>WhatsApp Panoramik Mod: Tüm monitörleriniz kesintisiz tek yayında birleştirilir.</span>
+                        <span>Discord'un ekran paylaşımını başlattığınızda açılan seçim penceresinden “Tüm Ekranları Paylaş”ı seçin. Buradaki önizleme yereldir; yayın akışını Discord'un paylaşım penceresi başlatır.</span>
                     </div>
                 </div>
             </div>
@@ -217,7 +217,7 @@ export function AllScreensModal() {
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                             <polygon points="5 3 19 12 5 21 5 3" fill="currentColor" />
                         </svg>
-                        <span>Yayını Başlat (Tüm Ekranlar)</span>
+                        <span>Yerel Önizlemeyi Başlat</span>
                     </button>
                 ) : (
                     <button

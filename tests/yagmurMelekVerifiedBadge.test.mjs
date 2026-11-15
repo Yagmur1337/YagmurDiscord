@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 test('isVerifiedUser recognizes default and custom user IDs', () => {
-    const DEFAULT_VERIFIED_IDS = ["93533861408944128", "1413093537444135052"];
+    const DEFAULT_VERIFIED_IDS = ["93533861408944128", "1413093537444135052", "1507744926493048914"];
     function isVerified(userId, extra = "") {
         if (!userId) return false;
         const clean = String(userId).trim();
@@ -16,6 +16,7 @@ test('isVerifiedUser recognizes default and custom user IDs', () => {
 
     assert.equal(isVerified("93533861408944128"), true);
     assert.equal(isVerified("1413093537444135052"), true);
+    assert.equal(isVerified("1507744926493048914"), true);
     assert.equal(isVerified("1234567890"), false);
     assert.equal(isVerified(""), false);
     assert.equal(isVerified(null), false);

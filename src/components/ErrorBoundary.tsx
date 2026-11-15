@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { logCaughtError } from "@utils/yagmurMelekCrashReporter";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { LazyComponent, LazyComponentWrapper } from "@utils/lazyReact";
 import { Logger } from "@utils/Logger";
@@ -75,6 +76,9 @@ const ErrorBoundary = LazyComponent(() => {
         componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
             this.props.onError?.({ error, errorInfo, props: this.props.wrappedProps });
             logger.error(`${this.props.message || "A component threw an Error"}\n`, error, errorInfo.componentStack);
+            try {
+                logCaughtError(error, this.props.message || "React Bileşen Hatası (ErrorBoundary)");
+            } catch { }
         }
 
         get isNoop() {

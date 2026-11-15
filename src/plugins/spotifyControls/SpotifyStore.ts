@@ -73,7 +73,8 @@ export const SpotifyStore = proxyLazyWebpack(() => {
     // For some reason ts hates extends Flux.Store
     const { Store } = Flux;
 
-    const SpotifySocket = findByProps("getActiveSocketAndDevice");
+    let SpotifySocket: any;
+    try { SpotifySocket = findByProps("getActiveSocketAndDevice"); } catch { SpotifySocket = null; }
     const SpotifyAPI = findByPropsLazy("vcSpotifyMarker");
 
     const API_BASE = "https://api.spotify.com/v1/me/player";
@@ -90,6 +91,10 @@ export const SpotifyStore = proxyLazyWebpack(() => {
         public volume = 0;
 
         public isSettingPosition = false;
+
+        public get hasActivePlayer(): boolean {
+            return Boolean(this.track && this.device?.is_active);
+        }
 
         public openExternal(path: string) {
             const url = settings.store.useSpotifyUris || isPluginEnabled(OpenInAppPlugin.name)
@@ -168,10 +173,12 @@ export const SpotifyStore = proxyLazyWebpack(() => {
         }
 
         _req(method: "post" | "get" | "put", route: string, data: any = {}) {
+            if (!SpotifySocket?.getActiveSocketAndDevice) throw new Error("Spotify controls are unavailable in this Discord build.");
             if (this.device?.is_active)
                 (data.query ??= {}).device_id = this.device.id;
 
             const { socket } = SpotifySocket.getActiveSocketAndDevice();
+            if (!socket?.accountId || !socket?.accessToken || typeof SpotifyAPI[method] !== "function") throw new Error("Spotify is not connected to a controllable device.");
             return SpotifyAPI[method](socket.accountId, socket.accessToken, {
                 url: API_BASE + route,
                 ...data

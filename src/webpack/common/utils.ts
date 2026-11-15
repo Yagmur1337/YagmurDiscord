@@ -165,10 +165,89 @@ export const ChannelRouter: t.ChannelRouter = mapMangledModuleLazy('"Thread must
     transitionToThread: filters.byCode('"Thread must have a parent ID."')
 });
 
+const ChannelStoreForRouting = findByPropsLazy("getChannel");
+
+/** Route to a channel on both the legacy and current Discord navigation APIs. */
+export function transitionToChannelCompat(channelId: string, guildId?: string | null) {
+    try {
+        const transition = (ChannelRouter as any)?.transitionToChannel;
+        if (typeof transition === "function") {
+            transition.call(ChannelRouter, channelId);
+            return;
+        }
+    } catch { }
+
+    const channel = ChannelStoreForRouting.getChannel?.(channelId);
+    const resolvedGuildId = guildId ?? channel?.guild_id ?? "@me";
+    const transition = (NavigationRouter as any)?.transitionTo;
+    if (typeof transition === "function") {
+        transition.call(NavigationRouter, `/channels/${resolvedGuildId}/${channelId}`);
+    }
+}
+
 export let SettingsRouter: any;
 waitFor(["openUserSettings", "USER_SETTINGS_MODAL_KEY"], m => SettingsRouter = m);
 
-export const PermissionsBits: t.PermissionsBits = findLazy(m => typeof m.ADMINISTRATOR === "bigint");
+const DiscoveredPermissions: any = findLazy(m => typeof m?.ADMINISTRATOR === "bigint" || typeof m?.default?.ADMINISTRATOR === "bigint");
+
+const FallbackPermissionsBits = {
+    CREATE_INSTANT_INVITE: 1n << 0n,
+    KICK_MEMBERS: 1n << 1n,
+    BAN_MEMBERS: 1n << 2n,
+    ADMINISTRATOR: 1n << 3n,
+    MANAGE_CHANNELS: 1n << 4n,
+    MANAGE_GUILD: 1n << 5n,
+    ADD_REACTIONS: 1n << 6n,
+    VIEW_AUDIT_LOG: 1n << 7n,
+    PRIORITY_SPEAKER: 1n << 8n,
+    STREAM: 1n << 9n,
+    VIEW_CHANNEL: 1n << 10n,
+    SEND_MESSAGES: 1n << 11n,
+    SEND_TTS_MESSAGES: 1n << 12n,
+    MANAGE_MESSAGES: 1n << 13n,
+    EMBED_LINKS: 1n << 14n,
+    ATTACH_FILES: 1n << 15n,
+    READ_MESSAGE_HISTORY: 1n << 16n,
+    MENTION_EVERYONE: 1n << 17n,
+    USE_EXTERNAL_EMOJIS: 1n << 18n,
+    VIEW_GUILD_ANALYTICS: 1n << 19n,
+    CONNECT: 1n << 20n,
+    SPEAK: 1n << 21n,
+    MUTE_MEMBERS: 1n << 22n,
+    DEAFEN_MEMBERS: 1n << 23n,
+    MOVE_MEMBERS: 1n << 24n,
+    USE_VAD: 1n << 25n,
+    CHANGE_NICKNAME: 1n << 26n,
+    MANAGE_NICKNAMES: 1n << 27n,
+    MANAGE_ROLES: 1n << 28n,
+    MANAGE_WEBHOOKS: 1n << 29n,
+    MANAGE_GUILD_EXPRESSIONS: 1n << 30n,
+    USE_APPLICATION_COMMANDS: 1n << 31n,
+    REQUEST_TO_SPEAK: 1n << 32n,
+    MANAGE_EVENTS: 1n << 33n,
+    MANAGE_THREADS: 1n << 34n,
+    CREATE_PUBLIC_THREADS: 1n << 35n,
+    CREATE_PRIVATE_THREADS: 1n << 36n,
+    USE_EXTERNAL_STICKERS: 1n << 37n,
+    SEND_MESSAGES_IN_THREADS: 1n << 38n,
+    USE_EMBEDDED_ACTIVITIES: 1n << 39n,
+    MODERATE_MEMBERS: 1n << 40n,
+    VIEW_CREATOR_MONETIZATION_ANALYTICS: 1n << 41n,
+    USE_SOUNDBOARD: 1n << 42n,
+    CREATE_GUILD_EXPRESSIONS: 1n << 43n,
+    CREATE_EVENTS: 1n << 44n,
+    USE_EXTERNAL_SOUNDS: 1n << 45n,
+    SEND_VOICE_MESSAGES: 1n << 46n,
+    SEND_POLLS: 1n << 49n
+};
+
+export const PermissionsBits: t.PermissionsBits = new Proxy(FallbackPermissionsBits as any, {
+    get(target, prop) {
+        const discovered = DiscoveredPermissions?.default ?? DiscoveredPermissions;
+        if (discovered && prop in discovered) return discovered[prop];
+        return target[prop];
+    }
+});
 
 export const { zustandCreate } = mapMangledModuleLazy(["useSyncExternalStoreWithSelector:", "Object.assign"], {
     zustandCreate: filters.byCode(/=>(\i)\?\i\(\1/)

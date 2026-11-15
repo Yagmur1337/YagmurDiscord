@@ -26,7 +26,7 @@ import { Devs } from "@utils/constants";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import definePlugin, { OptionType } from "@utils/types";
 import { ClientStatusMap, DiscordPlatform, OnlineStatus, User } from "@vencord/discord-types";
-import { filters, findStoreLazy, mapMangledModuleLazy } from "@webpack";
+import { findStore } from "@webpack";
 import { AuthenticationStore, PresenceStore, Tooltip, UserStore, useStateFromStores } from "@webpack/common";
 
 export interface Session {
@@ -40,12 +40,17 @@ export interface Session {
     };
 }
 
-const SessionsStore = findStoreLazy("SessionsStore") as {
+type SessionsStoreType = {
     getSessions(): Record<string, Session>;
 };
-const { useStatusFillColor } = mapMangledModuleLazy([".5625*", "translate"], {
-    useStatusFillColor: filters.byCode(".hex")
-});
+let sessionsStore: SessionsStoreType | null | undefined;
+
+function getSessionsStore(): SessionsStoreType | null {
+    if (sessionsStore === undefined) {
+        sessionsStore = findStore("SessionsStore") as SessionsStoreType | null;
+    }
+    return sessionsStore;
+}
 
 const platformMap = {
     embedded: "Embedded (Console or Game)",
@@ -131,12 +136,33 @@ const PlatformIcon = ({ platform, status, small }: { platform: DiscordPlatform, 
 
     const Icon = Icons[platform] ?? Icons.desktop;
 
-    return <Icon color={useStatusFillColor(status)} tooltip={tooltip} small={small} />;
+    const statusColors: Record<OnlineStatus, string> = {
+        online: "var(--status-positive, #23a55a)",
+        idle: "var(--status-warning, #f0b232)",
+        dnd: "var(--status-danger, #f23f43)",
+        invisible: "var(--status-offline, #80848e)",
+        offline: "var(--status-offline, #80848e)",
+        unknown: "var(--status-offline, #80848e)",
+        streaming: "var(--status-speaking, #593695)"
+    };
+
+    return <Icon color={statusColors[status] ?? statusColors.unknown} tooltip={tooltip} small={small} />;
 };
 
-function getOwnStatus() {
-    const sessions = SessionsStore.getSessions();
-    if (typeof sessions !== "object") return null;
+function getOwnStatus(): ClientStatusMap | null {
+    const fakeLoginStatus = (window as any)?.__yagmurMelekFakeLoginStatus?.();
+    if (fakeLoginStatus) return fakeLoginStatus as ClientStatusMap;
+
+    const store = getSessionsStore();
+    if (!store) return null;
+
+    let sessions: Record<string, Session>;
+    try {
+        sessions = store.getSessions();
+    } catch {
+        return null;
+    }
+    if (!sessions || typeof sessions !== "object") return null;
 
     const sortedSessions = Object.values(sessions).sort(({ status: a }, { status: b }) => {
         if (a === b) return 0;
@@ -172,7 +198,7 @@ function getBadges({ userId }: BadgeUserArgs): ProfileBadge[] {
             <span key={platform} className="vc-platform-indicator">
                 <PlatformIcon
                     platform={platform as DiscordPlatform}
-                    status={status}
+                    status={status as OnlineStatus}
                     small={false}
                 />
             </span>
@@ -209,7 +235,8 @@ function renderPlatformIndicators(user: User, small: boolean) {
 }
 
 function CurrentUserPlatformIndicators({ small }: { small: boolean; }) {
-    const statusMap = useStateFromStores([SessionsStore], getOwnStatus);
+    const store = getSessionsStore();
+    const statusMap = useStateFromStores(store ? [store] : [], store ? getOwnStatus : () => null);
     return statusMap ? <PlatformIndicators statusMap={statusMap} small={small} /> : null;
 }
 

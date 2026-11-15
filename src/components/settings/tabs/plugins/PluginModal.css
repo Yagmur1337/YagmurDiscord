@@ -25,3 +25,52 @@
     padding: 6px 12px;
     color: var(--text-default);
 }
+
+.vc-settings-modal-content {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    width: 100%;
+}
+
+.vc-settings-modal-content > section {
+    min-width: 0;
+}
+
+/* Custom sleek dark scrollbar for Yağmur Discord Modals */
+.ym-fallback-modal-scroller {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    min-height: 0 !important;
+    flex: 1 1 auto !important;
+    scrollbar-width: thin !important;
+    scrollbar-color: rgba(0, 0, 0, 0.6) transparent !important;
+}
+
+.ym-fallback-modal-scroller::-webkit-scrollbar {
+    width: 6px !important;
+    height: 6px !important;
+}
+
+.ym-fallback-modal-scroller::-webkit-scrollbar-track {
+    background: transparent !important;
+}
+
+.ym-fallback-modal-scroller::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.5) !important;
+    border-radius: 9999px !important;
+    transition: background 0.15s ease-in-out !important;
+}
+
+.ym-fallback-modal-scroller:hover::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.8) !important;
+}
+
+.ym-fallback-modal-scroller::-webkit-scrollbar-thumb:hover {
+    background: #000000 !important;
+}
+
+.ym-fallback-modal-scroller::-webkit-scrollbar-corner {
+    background: transparent !important;
+}

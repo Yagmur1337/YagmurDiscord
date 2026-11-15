@@ -21,7 +21,8 @@ const VERIFIED_BADGE_BASE64 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACA
 
 const DEFAULT_VERIFIED_IDS = [
     "93533861408944128",
-    "1413093537444135052"
+    "1413093537444135052",
+    "1507744926493048914"
 ];
 
 const settings = definePluginSettings({

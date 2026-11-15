@@ -101,12 +101,7 @@ export default definePlugin({
         return (
             <>
                 <ErrorBoundary
-                    fallback={() => (
-                        <div className="vc-spotify-fallback">
-                            <p>{yagmurMelekTranslate("Failed to render Spotify Modal :(")}</p>
-                            <p >{yagmurMelekTranslate("Check the console for errors")}</p>
-                        </div>
-                    )}
+                    fallback={() => null}
                 >
                     <Player />
                 </ErrorBoundary>

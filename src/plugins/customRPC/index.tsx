@@ -237,8 +237,14 @@ export default definePlugin({
 
     settingsAboutComponent: () => {
         const [activity] = useAwaiter(createActivity, { fallbackValue: undefined, deps: Object.values(settings.store) });
-        const gameActivityEnabled = ShowCurrentGame.useSetting();
-        const { profileThemeStyle } = useProfileThemeStyle({});
+        const gameActivityEnabled = ShowCurrentGame?.useSetting ? ShowCurrentGame.useSetting() : true;
+        let profileThemeStyle: any = {};
+        try {
+            if (typeof useProfileThemeStyle === "function") {
+                const theme = useProfileThemeStyle({});
+                if (theme?.profileThemeStyle) profileThemeStyle = theme.profileThemeStyle;
+            }
+        } catch { }
 
         return (
             <>

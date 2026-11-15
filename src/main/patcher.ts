@@ -23,6 +23,110 @@ import { dirname, join } from "path";
 import { RendererSettings } from "./settings";
 import { IS_VANILLA } from "./utils/constants";
 
+const ALL_SCREENS_IPC = "DISCORD_DESKTOP_CAPTURER_GET_SOURCES";
+const ALL_SCREENS_SOURCE_ID = "screen:all-screens";
+
+function createPanoramicThumbnail(sources: any[]): string | undefined {
+    try {
+        const images = sources
+            .filter(source => typeof source.url === "string" && source.url.startsWith("data:image/"))
+            .map(source => electron.nativeImage.createFromDataURL(source.url))
+            .filter(image => !image.isEmpty());
+
+        if (images.length < 2) return undefined;
+
+        const height = 120;
+        const resized = images.map(image => {
+            const size = image.getSize();
+            const width = Math.max(1, Math.round(height * size.width / Math.max(1, size.height)));
+            return image.resize({ width, height, quality: "good" });
+        });
+        const widths = resized.map(image => image.getSize().width);
+        let width = widths.reduce((total, value) => total + value, 0);
+        let scale = 1;
+        if (width > 1000) {
+            scale = 1000 / width;
+            width = 1000;
+        }
+
+        const output = Buffer.alloc(width * height * 4);
+        let offsetX = 0;
+        resized.forEach((image, index) => {
+            const size = image.getSize();
+            const bitmap = image.toBitmap();
+            const targetWidth = Math.max(1, Math.round(size.width * scale));
+            const targetHeight = Math.max(1, Math.round(size.height * scale));
+            const target = scale === 1 ? bitmap : image.resize({ width: targetWidth, height: targetHeight, quality: "good" }).toBitmap();
+            const sourceStride = (scale === 1 ? size.width : targetWidth) * 4;
+            const left = Math.min(width, offsetX);
+            const copyWidth = Math.min(sourceStride, (width - left) * 4);
+            const top = Math.floor((height - targetHeight) / 2);
+
+            for (let y = 0; y < targetHeight; y++) {
+                const destStart = ((top + y) * width + left) * 4;
+                target.copy(output, destStart, y * sourceStride, y * sourceStride + copyWidth);
+            }
+
+            offsetX += targetWidth;
+            if (index < resized.length - 1 && offsetX < width) {
+                for (let y = 0; y < height; y++) {
+                    const seam = (y * width + offsetX) * 4;
+                    output[seam] = 88;
+                    output[seam + 1] = 101;
+                    output[seam + 2] = 242;
+                    output[seam + 3] = 255;
+                }
+                offsetX++;
+            }
+        });
+
+        return electron.nativeImage.createFromBitmap(output, { width, height, scaleFactor: 1 }).toDataURL();
+    } catch (error) {
+        console.warn("[YagmurMelekAllScreens] Panoramik küçük resim oluşturulamadı:", error);
+        return undefined;
+    }
+}
+
+function addAllScreensSource(sources: any[], options: any) {
+    const plugin = RendererSettings.store.plugins?.YagmurMelekAllScreens;
+    if (!plugin?.enabled || !plugin.autoHook || !Array.isArray(sources)) return sources;
+    if (Array.isArray(options?.types) && !options.types.some((type: string) => type.toLowerCase() === "screen")) return sources;
+    if (sources.some(source => source?.id === ALL_SCREENS_SOURCE_ID)) return sources;
+
+    const screens = sources.filter(source => source?.id?.startsWith("screen:") && source.id !== ALL_SCREENS_SOURCE_ID);
+    if (screens.length < 2) return sources;
+
+    const thumbnail = createPanoramicThumbnail(screens);
+    console.info(`[YagmurMelekAllScreens] Ekran seçicisine tek panoramik kaynak eklendi (${screens.length} ekran).`);
+    return [...sources, {
+        id: ALL_SCREENS_SOURCE_ID,
+        name: "Tüm Ekranları Paylaş",
+        url: thumbnail || screens[0].url,
+        icon: screens[0].icon
+    }];
+}
+
+function hookDesktopCaptureSources() {
+    const ipcMain = electron.ipcMain;
+    const originalHandle = ipcMain.handle.bind(ipcMain);
+
+    Object.defineProperty(ipcMain, "handle", {
+        configurable: true,
+        writable: true,
+        value(channel: string, listener: (...args: any[]) => any) {
+            if (channel === ALL_SCREENS_IPC) {
+                const wrapped = async (event: unknown, options: unknown) => {
+                    const sources = await listener(event, options);
+                    return addAllScreensSource(sources, options);
+                };
+                return originalHandle(channel, wrapped);
+            }
+            return originalHandle(channel, listener);
+        }
+    });
+    console.info("[YagmurMelekAllScreens] Discord ekran kaynağı IPC köprüsü hazır.");
+}
+
 console.log("[Vencord] Starting up...");
 
 // Our injector file at app/index.js
@@ -42,6 +146,14 @@ app.setAppPath(asarPath);
 
 if (!IS_VANILLA) {
     const settings = RendererSettings.store;
+
+    if (process.platform === "win32") {
+        try {
+            hookDesktopCaptureSources();
+        } catch (error) {
+            console.error("[YagmurMelekAllScreens] Ekran seçicisi kancası kurulamadı:", error);
+        }
+    }
 
     // Repatch after host updates on Windows and Linux
     if (process.platform === "win32" || process.platform === "linux") {

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { Button, closeModal, Modal, openModal, React, showToast, Text, Toasts } from "@webpack/common";
+import { closeModal, Modal, openModal, React, showToast, Toasts } from "@webpack/common";
 
 export interface ErrorLogItem {
     id: string;
@@ -17,7 +17,6 @@ export interface ErrorLogItem {
 }
 
 const STORAGE_KEY = "yagmurmelek_error_logs";
-const LAST_SESSION_KEY = "yagmurmelek_session_marker";
 const MAX_LOGS = 50;
 
 export const ERROR_MODAL_KEY = "yagmurmelek-error-report-modal";
@@ -25,7 +24,13 @@ export const ERROR_MODAL_KEY = "yagmurmelek-error-report-modal";
 export function getErrorLogs(): ErrorLogItem[] {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? JSON.parse(raw) : [];
+        if (!raw) return [];
+        const logs: ErrorLogItem[] = JSON.parse(raw);
+        // Older builds produced a fake crash entry from an unreliable
+        // beforeunload marker. It was not evidence of a Chromium crash.
+        return Array.isArray(logs)
+            ? logs.filter(log => log.details !== "Session marker was not cleanly unmounted.")
+            : [];
     } catch {
         return [];
     }
@@ -37,7 +42,12 @@ export function saveErrorLog(item: ErrorLogItem) {
         logs.unshift(item);
         if (logs.length > MAX_LOGS) logs.length = MAX_LOGS;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
-    } catch { }
+    } catch {
+        try {
+            // In case quota is exceeded or storage issue, store just recent item
+            localStorage.setItem(STORAGE_KEY, JSON.stringify([item]));
+        } catch { }
+    }
 }
 
 export function clearErrorLogs() {
@@ -47,8 +57,8 @@ export function clearErrorLogs() {
 }
 
 export function reportError(error: any, context = "Genel Hata", forcePopup = true) {
-    const message = error?.message || (typeof error === "string" ? error : "Bilinmeyen bir hata oluştu.");
-    const stack = error?.stack || (error?.cause ? String(error.cause) : "");
+    const message = getErrorMessage(error);
+    const stack = typeof error?.stack === "string" ? error.stack : "";
     const now = new Date();
     const timestamp = now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR");
 
@@ -59,17 +69,77 @@ export function reportError(error: any, context = "Genel Hata", forcePopup = tru
         context,
         message,
         stack,
-        details: JSON.stringify({
+        details: safeSerialize({
             userAgent: navigator.userAgent,
             url: location.href,
-            time: timestamp
-        }, null, 2)
+            time: timestamp,
+            reason: error
+        })
     };
 
     saveErrorLog(item);
 
     if (forcePopup) {
         openErrorReportModal(item);
+    }
+}
+
+async function copyTextToClipboard(text: string) {
+    const nativeClipboard = window.DiscordNative?.clipboard;
+    if (typeof nativeClipboard?.copy === "function") {
+        try {
+            await nativeClipboard.copy.call(nativeClipboard, text);
+            return;
+        } catch { }
+    }
+
+    if (navigator.clipboard?.writeText) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return;
+        } catch { }
+    }
+
+    const input = document.createElement("textarea");
+    input.value = text;
+    input.setAttribute("readonly", "");
+    input.style.position = "fixed";
+    input.style.opacity = "0";
+    document.body.appendChild(input);
+    input.select();
+    const copied = document.execCommand("copy");
+    input.remove();
+    if (!copied) throw new Error("Panoya kopyalama izni kullanılamadı.");
+}
+
+function getErrorMessage(error: any): string {
+    if (typeof error === "string") return error;
+    if (typeof error?.message === "string" && error.message) return error.message;
+    if (typeof error?.name === "string" && error.name) {
+        const detail = safeSerialize(error);
+        return detail && detail !== "{}" ? `${error.name}: ${detail}` : error.name;
+    }
+    if (error == null) return String(error);
+    const detail = safeSerialize(error);
+    return detail && detail !== "{}" ? detail : String(error);
+}
+
+function safeSerialize(value: unknown): string {
+    try {
+        const seen = new WeakSet<object>();
+        return JSON.stringify(value, (_key, item) => {
+            if (typeof item === "bigint") return item.toString();
+            if (item && typeof item === "object") {
+                if (seen.has(item)) return "[Circular]";
+                seen.add(item);
+                if (item instanceof Error) {
+                    return { name: item.name, message: item.message, stack: item.stack };
+                }
+            }
+            return item;
+        }, 2) ?? String(value);
+    } catch {
+        try { return String(value); } catch { return "[Unserializable error]"; }
     }
 }
 
@@ -142,14 +212,15 @@ export function openErrorReportModal(item: ErrorLogItem) {
                             fontSize: "13px",
                             fontWeight: "600"
                         }}
-                        onClick={() => {
+                        onClick={async () => {
                             const fullReport = `=== Yağmur Discord Hata Raporu ===\nZaman: ${item.timestamp}\nTür: ${item.type}\nKaynak: ${item.context}\nHata: ${item.message}\n\nStack:\n${item.stack || "N/A"}`;
-                            if (window.DiscordNative?.clipboard?.copy) {
-                                window.DiscordNative.clipboard.copy(fullReport);
-                            } else {
-                                navigator.clipboard.writeText(fullReport);
+                            try {
+                                await copyTextToClipboard(fullReport);
+                                showToast("Hata raporu panoya kopyalandı!", Toasts.Type.SUCCESS);
+                            } catch (error) {
+                                console.error("Hata raporu panoya kopyalanamadı:", error);
+                                showToast("Rapor kopyalanamadı. Pano iznini kontrol et.", Toasts.Type.FAILURE);
                             }
-                            showToast("Hata raporu panoya kopyalandı!", Toasts.Type.SUCCESS);
                         }}
                     >
                         📋 Raporu Kopyala
@@ -210,14 +281,15 @@ export function ErrorLogsViewer() {
         showToast("Hata günlükleri temizlendi.", Toasts.Type.MESSAGE);
     };
 
-    const handleCopyAll = () => {
+    const handleCopyAll = async () => {
         const text = logs.map(l => `[${l.timestamp}] [${l.type}] [${l.context}] ${l.message}\n${l.stack || ""}`).join("\n---\n");
-        if (window.DiscordNative?.clipboard?.copy) {
-            window.DiscordNative.clipboard.copy(text || "Günlük boş.");
-        } else {
-            navigator.clipboard.writeText(text || "Günlük boş.");
+        try {
+            await copyTextToClipboard(text || "Günlük boş.");
+            showToast("Tüm hata günlükleri kopyalandı!", Toasts.Type.SUCCESS);
+        } catch (error) {
+            console.error("Hata günlükleri panoya kopyalanamadı:", error);
+            showToast("Günlükler kopyalanamadı. Pano iznini kontrol et.", Toasts.Type.FAILURE);
         }
-        showToast("Tüm hata günlükleri kopyalandı!", Toasts.Type.SUCCESS);
     };
 
     const handleTestError = () => {
@@ -348,47 +420,90 @@ export function ErrorLogsViewer() {
     );
 }
 
+export function logCaughtError(error: any, context = "Bileşen Hatası") {
+    try {
+        const message = getErrorMessage(error);
+        const stack = typeof error?.stack === "string" ? error.stack : "";
+        const now = new Date();
+        const timestamp = now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR");
+
+        const item: ErrorLogItem = {
+            id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            timestamp,
+            type: "ERROR",
+            context,
+            message,
+            stack,
+            details: safeSerialize({
+                reason: error
+            })
+        };
+
+        saveErrorLog(item);
+    } catch { }
+}
+
+let isInitialized = false;
+
 /**
- * Initializes global error listeners and checks if previous session crashed.
+ * Initializes global error listeners. Session shutdown markers are not a
+ * reliable crash signal: Discord reloads and app updates may skip beforeunload.
  */
 export function initCrashReporter() {
-    if (typeof window === "undefined") return;
-
-    // Check if previous session ended unexpectedly
-    try {
-        const lastMarker = localStorage.getItem(LAST_SESSION_KEY);
-        if (lastMarker === "active") {
-            // Previous session crashed or restarted abruptly
-            const crashLog: ErrorLogItem = {
-                id: "crash_" + Date.now(),
-                timestamp: new Date().toLocaleDateString("tr-TR") + " " + new Date().toLocaleTimeString("tr-TR"),
-                type: "CRASH",
-                context: "Discord Çökme / Yeniden Başlatma",
-                message: "Discord önceki oturumda beklenmeyen bir şekilde sonlandı ve yeniden başladı.",
-                stack: "Chromium IOThread veya yerel işlem hatası tespit edildi. İlgili modül parametreleri sıfırlandı.",
-                details: "Session marker was not cleanly unmounted."
-            };
-            saveErrorLog(crashLog);
-            setTimeout(() => {
-                openErrorReportModal(crashLog);
-            }, 1800);
-        }
-        localStorage.setItem(LAST_SESSION_KEY, "active");
-        window.addEventListener("beforeunload", () => {
-            localStorage.setItem(LAST_SESSION_KEY, "clean_exit");
-        });
-    } catch { }
+    if (typeof window === "undefined" || isInitialized) return;
+    isInitialized = true;
 
     // Catch global unhandled promise rejections
     window.addEventListener("unhandledrejection", event => {
         const err = event.reason;
-        reportError(err, "İşlenmeyen Promise Hatası (UnhandledRejection)", true);
+        reportError(err, "İşlenmeyen Promise Hatası (UnhandledRejection)", false);
     });
 
     // Catch global window errors
     window.addEventListener("error", event => {
-        if (event.error) {
-            reportError(event.error, "Genel Pencere Hatası (Window Error)", true);
-        }
+        const err = event.error || new Error(event.message || "Bilinmeyen Pencere Hatası");
+        const context = event.filename ? `Pencere Hatası (${event.filename}:${event.lineno})` : "Genel Pencere Hatası";
+        reportError(err, context, false);
     });
+
+    // Capture console.error calls safely into the error logs
+    try {
+        const originalConsoleError = console.error;
+        console.error = function (...args: any[]) {
+            try {
+                originalConsoleError.apply(console, args);
+            } catch { }
+
+            try {
+                const errObj = args.find(a => a instanceof Error);
+                let msg = "";
+                let stack = "";
+
+                if (errObj) {
+                    msg = errObj.message;
+                    stack = errObj.stack || "";
+                }
+
+                if (!msg) {
+                    const textArgs = args.filter(a => typeof a === "string" && !a.startsWith("background:") && !a.startsWith("color:"));
+                    msg = textArgs.join(" ").replace(/%c/g, "").trim();
+                }
+
+                if (!msg || msg.includes("Download the React DevTools") || msg.includes("[Fast Refresh]") || msg.includes("WebSocket connection to 'ws://localhost")) {
+                    return;
+                }
+
+                const now = new Date();
+                const item: ErrorLogItem = {
+                    id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                    timestamp: now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR"),
+                    type: "ERROR",
+                    context: "Konsol Hatası (console.error)",
+                    message: msg.slice(0, 1000),
+                    stack
+                };
+                saveErrorLog(item);
+            } catch { }
+        };
+    } catch { }
 }

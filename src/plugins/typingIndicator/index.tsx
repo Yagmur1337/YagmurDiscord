@@ -47,6 +47,7 @@ function TypingIndicator({ channelId, guildId }: { channelId: string; guildId: s
         () => ({ ...TypingStore.getTypingUsers(channelId) }),
         null,
         (old, current) => {
+            if (!old || !current) return old === current;
             const oldKeys = Object.keys(old);
             const currentKeys = Object.keys(current);
 

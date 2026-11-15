@@ -110,7 +110,7 @@
             "enabled": false
         },
         "ClientTheme": {
-            "enabled": true
+            "enabled": false
         },
         "ColorSighted": {
             "enabled": false
@@ -162,7 +162,7 @@
             "enabled": false
         },
         "Decor": {
-            "enabled": true
+            "enabled": false
         },
         "DisableCallIdle": {
             "enabled": true
@@ -393,7 +393,7 @@
             "enabled": false
         },
         "PictureInPicture": {
-            "enabled": false
+            "enabled": true
         },
         "PinDMs": {
             "enabled": false
@@ -565,7 +565,7 @@
             "enabled": false
         },
         "USRBG": {
-            "enabled": true,
+            "enabled": false,
             "nitroFirst": false,
             "voiceBackground": true
         },
@@ -657,7 +657,22 @@
             "enabled": true
         },
         "YagmurMelekVerifiedBadge": {
-            "enabled": true
+            "enabled": true,
+            "showInChat": true,
+            "showInMemberList": true,
+            "showInProfileBadges": true
+        },
+        "ExpressionManager": {
+            "enabled": false
+        },
+        "YağmurMelekFakeLogin": {
+            "enabled": true,
+            "enableVR": true,
+            "enablePC": false,
+            "enableMobile": false,
+            "enableWeb": false,
+            "multiSession": false,
+            "primaryPlatform": "vr"
         }
     },
     "uiElements": {
@@ -674,7 +689,7 @@
         "authenticated": false,
         "url": "https://api.vencord.dev/",
         "settingsSync": false,
-        "settingsSyncVersion": 1791401252885
+        "settingsSyncVersion": 1794561359610
     },
     "nativeTitleBar": false
 }

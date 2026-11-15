@@ -8,7 +8,7 @@ import type { ActiveSession, ScreenLayout, ScreenSource, StreamOptions } from ".
 
 async function safeReportError(err: any, context: string) {
     try {
-        const { reportError } = await import("../../utils/yagmurMelekCrashReporter");
+        const { reportError } = await import("@utils/yagmurMelekCrashReporter");
         reportError(err, context, true);
     } catch {
         console.error(`[${context}]`, err);
@@ -18,8 +18,9 @@ async function safeReportError(err: any, context: string) {
 let activeSession: ActiveSession | null = null;
 let listeners: Array<() => void> = [];
 
-let origGetDesktopCaptureSources: any = null;
 let origGetUserMedia: any = null;
+let allScreensGetUserMedia: MediaDevices["getUserMedia"] | null = null;
+const ALL_SCREENS_SOURCE_ID = "screen:all-screens";
 
 export function subscribeSession(listener: () => void) {
     listeners.push(listener);
@@ -53,13 +54,13 @@ export function isStreamingAllScreens(): boolean {
 export async function getDetectedScreens(): Promise<ScreenSource[]> {
     if (typeof window !== "undefined" && window.DiscordNative?.desktopCapture?.getDesktopCaptureSources) {
         try {
-            const rawSources = await (origGetDesktopCaptureSources || window.DiscordNative.desktopCapture.getDesktopCaptureSources)({
+            const rawSources = await window.DiscordNative.desktopCapture.getDesktopCaptureSources({
                 types: ["screen"],
                 thumbnailSize: { width: 480, height: 270 }
             });
             if (Array.isArray(rawSources)) {
                 return rawSources
-                    .filter((s: any) => s?.id?.startsWith("screen:") && s?.id !== "screen:all-screens")
+                    .filter((s: any) => s?.id?.startsWith("screen:") && s?.id !== ALL_SCREENS_SOURCE_ID)
                     .map((s: any, idx: number) => ({
                         id: s.id,
                         name: s.name || `Ekran ${idx + 1}`,
@@ -238,7 +239,7 @@ export async function startCompositeStream(options: StreamOptions = {}): Promise
                     video.onloadedmetadata = () => resolve();
                     setTimeout(resolve, 800);
                 });
-                await video.play().catch(() => {});
+                await video.play().catch(() => { });
             } catch (screenErr) {
                 console.warn(`[YagmurMelekAllScreens] Monitör yakalama uyarısı (${screen.id}):`, screenErr);
             }
@@ -334,14 +335,14 @@ export async function startCompositeStream(options: StreamOptions = {}): Promise
                 for (const stream of streams) {
                     try {
                         stream.getTracks().forEach(t => t.stop());
-                    } catch {}
+                    } catch { }
                 }
                 for (const video of videoElements) {
                     try {
                         video.pause();
                         video.srcObject = null;
                         video.remove();
-                    } catch {}
+                    } catch { }
                 }
                 if (activeSession === session) {
                     activeSession = null;
@@ -356,10 +357,10 @@ export async function startCompositeStream(options: StreamOptions = {}): Promise
         return compositeStream;
     } catch (error) {
         for (const s of streams) {
-            try { s.getTracks().forEach(t => t.stop()); } catch {}
+            try { s.getTracks().forEach(t => t.stop()); } catch { }
         }
         for (const v of videoElements) {
-            try { v.srcObject = null; v.remove(); } catch {}
+            try { v.srcObject = null; v.remove(); } catch { }
         }
         safeReportError(error, "YagmurMelekAllScreens · startCompositeStream");
         throw error;
@@ -378,58 +379,36 @@ export function stopCompositeStream() {
  * Registers hooks into getUserMedia and desktopCapture for composite streaming.
  */
 export function hookDesktopCapture() {
-    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
-        if (!origGetUserMedia) {
-            origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
-            navigator.mediaDevices.getUserMedia = async function (constraints: any) {
-                const screenId = constraints?.video?.mandatory?.chromeMediaSourceId;
-                if (screenId === "screen:all-screens") {
-                    return await startCompositeStream();
-                }
-                return await origGetUserMedia(constraints);
-            };
-        }
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia && !origGetUserMedia) {
+        origGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        allScreensGetUserMedia = async (constraints: MediaStreamConstraints) => {
+            const video = constraints?.video as any;
+            const sourceId = video?.mandatory?.chromeMediaSourceId ?? video?.chromeMediaSourceId;
+            if (sourceId !== ALL_SCREENS_SOURCE_ID) return origGetUserMedia!(constraints);
+
+            const requestedFps = Number(video?.mandatory?.maxFrameRate ?? video?.frameRate?.ideal ?? video?.frameRate ?? 60);
+            const stream = await startCompositeStream({ fps: requestedFps, layout: "horizontal", includeAudio: false });
+            const track = stream.getVideoTracks()[0];
+            if (!track) {
+                stopCompositeStream();
+                throw new Error("Birleşik ekran video akışı oluşturulamadı.");
+            }
+            track.addEventListener("ended", stopCompositeStream, { once: true });
+            return stream;
+        };
+        navigator.mediaDevices.getUserMedia = allScreensGetUserMedia;
     }
 
-    if (typeof window !== "undefined" && window.DiscordNative?.desktopCapture?.getDesktopCaptureSources) {
-        if (!origGetDesktopCaptureSources) {
-            origGetDesktopCaptureSources = window.DiscordNative.desktopCapture.getDesktopCaptureSources.bind(window.DiscordNative.desktopCapture);
-            window.DiscordNative.desktopCapture.getDesktopCaptureSources = async function (opts: any) {
-                const sources = await origGetDesktopCaptureSources(opts);
-                if (Array.isArray(sources) && opts?.types?.includes("screen")) {
-                    const realScreens = sources.filter((s: any) => s?.id?.startsWith("screen:") && s?.id !== "screen:all-screens");
-                    if (realScreens.length > 1) {
-                        try {
-                            const compositeThumb = await createCompositeThumbnail(realScreens);
-                            const allScreensSource = {
-                                id: "screen:all-screens",
-                                name: `Tüm Ekranlar (${realScreens.length} Ekran - WhatsApp Modu)`,
-                                url: compositeThumb || realScreens[0]?.url || "",
-                                icon: null
-                            };
-                            return [allScreensSource, ...sources];
-                        } catch {
-                            return sources;
-                        }
-                    }
-                }
-                return sources;
-            };
-        }
-    }
 }
 
 /**
  * Restores original hooks.
  */
 export function unhookDesktopCapture() {
-    if (origGetUserMedia && navigator.mediaDevices) {
+    if (origGetUserMedia && allScreensGetUserMedia && navigator.mediaDevices?.getUserMedia === allScreensGetUserMedia) {
         navigator.mediaDevices.getUserMedia = origGetUserMedia;
-        origGetUserMedia = null;
     }
-    if (origGetDesktopCaptureSources && window.DiscordNative?.desktopCapture) {
-        window.DiscordNative.desktopCapture.getDesktopCaptureSources = origGetDesktopCaptureSources;
-        origGetDesktopCaptureSources = null;
-    }
+    origGetUserMedia = null;
+    allScreensGetUserMedia = null;
     stopCompositeStream();
 }

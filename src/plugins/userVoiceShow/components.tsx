@@ -12,7 +12,7 @@ import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { classes } from "@utils/misc";
 import { Channel } from "@vencord/discord-types";
 import { findByPropsLazy, findCssClassesLazy } from "@webpack";
-import { ChannelRouter, ChannelStore, Parser, PermissionsBits, PermissionStore, React, showToast, Text, Toasts, Tooltip, useMemo, UserStore, UserSummaryItem, useStateFromStores, VoiceStateStore } from "@webpack/common";
+import { ChannelStore, Parser, PermissionsBits, PermissionStore, React, showToast, Text, Toasts, Tooltip, transitionToChannelCompat, useMemo, UserStore, UserSummaryItem, useStateFromStores, VoiceStateStore } from "@webpack/common";
 import { PropsWithChildren } from "react";
 
 const cl = classNameFactory("vc-uvs-");
@@ -161,7 +161,7 @@ export const VoiceChannelIndicator = ErrorBoundary.wrap(({ userId, isProfile, is
             selectVoiceChannel(channelId);
         } else {
             const timeoutId = setTimeout(() => {
-                ChannelRouter.transitionToChannel(channelId);
+                transitionToChannelCompat(channelId);
                 clickTimers.delete(channelId);
             }, 250);
             clickTimers.set(channelId, timeoutId);

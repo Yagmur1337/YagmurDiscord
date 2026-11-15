@@ -6,7 +6,7 @@
 
 import * as DataStore from "@api/DataStore";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
-import { ChannelStore, GuildStore, Modal, NavigationRouter, openModal, React, ReadStateStore, UserStore, useStateFromStores } from "@webpack/common";
+import { ChannelStore, GuildStore, Modal, NavigationRouter, openModal, React, ReadStateStore, UserStore } from "@webpack/common";
 
 import { addMention, isAcknowledged, isDirectMention, MentionEntry, MentionMessage } from "./mentions";
 
@@ -23,7 +23,13 @@ const emit = () => { revision++; listeners.forEach(fn => fn()); };
 const key = (id: string) => `YagmurMelekDc:MentionInbox:v1:${id}`;
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 function useInbox() {
-    const id = useStateFromStores([UserStore], () => UserStore.getCurrentUser()?.id);
+    const [id, setId] = React.useState<string | undefined>(() => UserStore.getCurrentUser()?.id);
+    React.useEffect(() => {
+        const updateUser = () => setId(UserStore.getCurrentUser()?.id);
+        UserStore.addChangeListener(updateUser);
+        updateUser();
+        return () => UserStore.removeChangeListener(updateUser);
+    }, []);
     React.useSyncExternalStore(subscribe, () => revision);
     React.useEffect(() => { void enqueue(async () => { if (id) await load(id); }); }, [id]);
     return id && owner === id ? entries : [];

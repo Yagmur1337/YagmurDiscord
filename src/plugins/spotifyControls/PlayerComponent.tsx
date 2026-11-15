@@ -349,21 +349,31 @@ function Info({ track }: { track: Track; }) {
 }
 
 export function Player() {
-    const track = useStateFromStores(
-        [SpotifyStore],
-        () => SpotifyStore.track,
-        null,
-        (prev, next) => prev?.id ? (prev.id === next?.id) : prev?.name === next?.name
-    );
+    let track: Track | null = null;
+    let device: any = null;
+    let isPlaying = false;
 
-    const device = useStateFromStores(
-        [SpotifyStore],
-        () => SpotifyStore.device,
-        null,
-        (prev, next) => prev?.id === next?.id
-    );
+    try {
+        const store = SpotifyStore as any;
+        track = useStateFromStores(
+            [store].filter(Boolean),
+            () => store?.track ?? null,
+            null,
+            (prev, next) => prev?.id ? (prev.id === next?.id) : prev?.name === next?.name
+        );
 
-    const isPlaying = useStateFromStores([SpotifyStore], () => SpotifyStore.isPlaying);
+        device = useStateFromStores(
+            [store].filter(Boolean),
+            () => store?.device ?? null,
+            null,
+            (prev, next) => prev?.id === next?.id
+        );
+
+        isPlaying = useStateFromStores([store].filter(Boolean), () => !!store?.isPlaying);
+    } catch {
+        return null;
+    }
+
     const [shouldHide, setShouldHide] = useState(false);
 
     // Hide player after 5 minutes of inactivity
@@ -376,7 +386,9 @@ export function Player() {
         }
     }, [isPlaying]);
 
-    if (!track || !device?.is_active || shouldHide)
+    // Discord can dispatch a device before the first player-state event (and
+    // vice versa). Never render child controls against a missing track/device.
+    if (!track?.album || !Number.isFinite(track.duration) || !device?.is_active || shouldHide)
         return null;
 
     const exportTrackImageStyle = {

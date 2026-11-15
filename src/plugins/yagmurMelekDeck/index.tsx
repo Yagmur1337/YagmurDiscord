@@ -25,9 +25,21 @@ const noiseActions = findByPropsLazy("setNoiseCancellation", "setNoiseSuppressio
 
 const sessions = new Set<() => void>();
 
-const channel = () => SelectedChannelStore.getVoiceChannelId();
+const channel = () => {
+    try {
+        return SelectedChannelStore?.getVoiceChannelId?.() ?? null;
+    } catch {
+        return null;
+    }
+};
 
-const canSend = () => !!channel() && !MediaEngineStore.isSelfMute() && !MediaEngineStore.isSelfDeaf();
+const canSend = () => {
+    try {
+        return !!channel() && !MediaEngineStore?.isSelfMute?.() && !MediaEngineStore?.isSelfDeaf?.();
+    } catch {
+        return false;
+    }
+};
 
 const time = (s: number) => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}` : "0:00";
 
@@ -137,7 +149,10 @@ function Player({ original }: { original: React.ReactNode; }) {
 
     const [disabled, setDisabled] = React.useState(false);
 
-    const voice = useStateFromStores([SelectedChannelStore, MediaEngineStore], () => `${channel() ?? ""}:${canSend()}`);
+    const voice = useStateFromStores(
+        [SelectedChannelStore, MediaEngineStore].filter(Boolean),
+        () => `${channel() ?? ""}:${canSend()}`
+    );
 
 
 
@@ -504,19 +519,35 @@ function Player({ original }: { original: React.ReactNode; }) {
 
 
 
-const VoicePanel = ErrorBoundary.wrap(Player, { noop: true });
-
-
-
-function ConnectedPanel({ original }: { original: React.ReactNode; }) {
-
-    const connected = useStateFromStores([SelectedChannelStore], () => !!channel());
-
-    return connected ? <VoicePanel original={original} /> : original;
-
+function SafeVoiceFallback({ original }: { original: React.ReactNode; }) {
+    return <>{original}</>;
 }
 
+const VoicePanel = ErrorBoundary.wrap(Player, {
+    fallback: ({ wrappedProps }) => <SafeVoiceFallback original={wrappedProps?.original} />
+});
 
+function ConnectedPanel({ original }: { original: React.ReactNode; }) {
+    try {
+        let connected = false;
+        try {
+            connected = useStateFromStores(
+                [SelectedChannelStore].filter(Boolean),
+                () => !!channel()
+            );
+        } catch {
+            return <SafeVoiceFallback original={original} />;
+        }
+
+        return connected ? (
+            <VoicePanel original={original} />
+        ) : (
+            <SafeVoiceFallback original={original} />
+        );
+    } catch {
+        return <SafeVoiceFallback original={original} />;
+    }
+}
 
 export default definePlugin({
 
@@ -543,9 +574,11 @@ export default definePlugin({
     }],
 
     renderVoicePanel(original: React.ReactNode) {
-
-        return <ConnectedPanel original={original} />;
-
+        return (
+            <ErrorBoundary fallback={() => <SafeVoiceFallback original={original} />}>
+                <ConnectedPanel original={original} />
+            </ErrorBoundary>
+        );
     },
 
     settingsAboutComponent: () => <p>{yagmurMelekTranslate("Join a voice channel and click the wave button in the bottom-left voice panel. Toggle the visualizer in the menu. Music continues when the menu closes.")}</p>,

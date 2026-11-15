@@ -53,26 +53,53 @@ for (const method of [
     "setPrototypeOf"
 ]) {
     handler[method] =
-        (target: any, ...args: any[]) => Reflect[method](target[SYM_LAZY_GET](), ...args);
+        (target: any, ...args: any[]) => {
+            const v = target[SYM_LAZY_GET]();
+            if (v === undefined || v === null || (typeof v !== "object" && typeof v !== "function")) {
+                if (method === "has") return false;
+                if (method === "ownKeys") return unconfigurable;
+                if (method === "getOwnPropertyDescriptor") return undefined;
+                if (method === "getPrototypeOf") return null;
+                if (method === "isExtensible") return false;
+                if (method === "apply") return undefined;
+                if (method === "construct") return {};
+                return undefined;
+            }
+            try {
+                return Reflect[method](v, ...args);
+            } catch {
+                return undefined;
+            }
+        };
 }
 
 handler.ownKeys = target => {
     const v = target[SYM_LAZY_GET]();
-    const keys = Reflect.ownKeys(v);
-    for (const key of unconfigurable) {
-        if (!keys.includes(key)) keys.push(key);
+    if (v === undefined || v === null || (typeof v !== "object" && typeof v !== "function")) return unconfigurable;
+    try {
+        const keys = Reflect.ownKeys(v);
+        for (const key of unconfigurable) {
+            if (!keys.includes(key)) keys.push(key);
+        }
+        return keys;
+    } catch {
+        return unconfigurable;
     }
-    return keys;
 };
 
 handler.getOwnPropertyDescriptor = (target, p) => {
     if (typeof p === "string" && unconfigurable.includes(p))
         return Reflect.getOwnPropertyDescriptor(target, p);
 
-    const descriptor = Reflect.getOwnPropertyDescriptor(target[SYM_LAZY_GET](), p);
-
-    if (descriptor) Object.defineProperty(target, p, descriptor);
-    return descriptor;
+    const v = target[SYM_LAZY_GET]();
+    if (v === undefined || v === null || (typeof v !== "object" && typeof v !== "function")) return undefined;
+    try {
+        const descriptor = Reflect.getOwnPropertyDescriptor(v, p);
+        if (descriptor) Object.defineProperty(target, p, descriptor);
+        return descriptor;
+    } catch {
+        return undefined;
+    }
 };
 
 /**
@@ -95,7 +122,11 @@ export function proxyLazy<T>(factory: () => T, attempts = 5, isChild = false): T
         [SYM_LAZY_CACHED]: void 0 as T | undefined,
         [SYM_LAZY_GET]() {
             if (!proxyDummy[SYM_LAZY_CACHED] && attempts > tries++) {
-                proxyDummy[SYM_LAZY_CACHED] = factory();
+                try {
+                    proxyDummy[SYM_LAZY_CACHED] = factory();
+                } catch (e) {
+                    proxyDummy[SYM_LAZY_CACHED] = undefined;
+                }
                 if (!proxyDummy[SYM_LAZY_CACHED] && attempts === tries)
                     console.error("Lazy factory failed:", factory);
             }
@@ -115,15 +146,25 @@ export function proxyLazy<T>(factory: () => T, attempts = 5, isChild = false): T
             // `const { meow } = findByPropsLazy("meow");`
             if (!isChild && isSameTick)
                 return proxyLazy(
-                    () => Reflect.get(target[SYM_LAZY_GET](), p, receiver),
+                    () => {
+                        const tgt = target[SYM_LAZY_GET]();
+                        if (tgt === undefined || tgt === null || (typeof tgt !== "object" && typeof tgt !== "function")) return undefined;
+                        try {
+                            return Reflect.get(tgt, p);
+                        } catch {
+                            return (tgt as any)?.[p];
+                        }
+                    },
                     attempts,
                     true
                 );
             const lazyTarget = target[SYM_LAZY_GET]();
-            if (typeof lazyTarget === "object" || typeof lazyTarget === "function") {
-                return Reflect.get(lazyTarget, p, receiver);
+            if (lazyTarget === undefined || lazyTarget === null || (typeof lazyTarget !== "object" && typeof lazyTarget !== "function")) return undefined;
+            try {
+                return Reflect.get(lazyTarget, p);
+            } catch {
+                return (lazyTarget as any)?.[p];
             }
-            throw new Error("proxyLazy called on a primitive value");
         }
     }) as any;
 }

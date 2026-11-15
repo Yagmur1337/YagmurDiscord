@@ -20,7 +20,7 @@ import * as DataStore from "@api/DataStore";
 import { Devs } from "@utils/constants";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import definePlugin from "@utils/types";
-import { ChannelRouter, ChannelStore, NavigationRouter, SelectedChannelStore, SelectedGuildStore } from "@webpack/common";
+import { ChannelStore, NavigationRouter, SelectedChannelStore, SelectedGuildStore, transitionToChannelCompat } from "@webpack/common";
 
 export interface LogoutEvent {
     type: "LOGOUT";
@@ -68,7 +68,7 @@ export default definePlugin({
 
             if (previousCache?.channelId) {
                 if (ChannelStore.hasChannel(previousCache.channelId)) {
-                    ChannelRouter.transitionToChannel(previousCache.channelId);
+                    transitionToChannelCompat(previousCache.channelId, previousCache.guildId);
                 } else {
                     NavigationRouter.transitionToGuild("@me");
                 }
@@ -95,8 +95,6 @@ export default definePlugin({
             };
 
             await DataStore.set("KeepCurrentChannel_previousData", previousCache);
-        } else if (previousCache.channelId) {
-            ChannelRouter.transitionToChannel(previousCache.channelId);
         }
     }
 });

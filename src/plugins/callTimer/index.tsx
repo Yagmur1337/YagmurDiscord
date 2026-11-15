@@ -47,6 +47,18 @@ const settings = definePluginSettings({
 
 
 
+function TimerComponent({ channelId }: { channelId: string; }) {
+    const time = useTimer({ deps: [channelId] });
+
+    return (
+        <p style={{ margin: 0, fontFamily: "var(--font-code)" }}>
+            {formatDuration(time, settings.store.format === "human")}
+        </p>
+    );
+}
+
+const SafeTimer = ErrorBoundary.wrap(TimerComponent, { noop: true });
+
 export default definePlugin({
     name: "CallTimer",
     description: yagmurMelekTranslate("Adds a timer to vcs"),
@@ -63,18 +75,14 @@ export default definePlugin({
             find: '"RTCConnectionMenu"',
             replacement: {
                 match: /("RTCConnectionMenu".{0,200}?lineClamp:1,children:)(\i)(?=,|}\))/,
-                replace: "$1[$2,$self.renderTimer({ channelId: this?.props?.channel?.id })]"
+                replace: "$1[$2,$self.renderTimerElement(this?.props?.channel?.id)]"
             }
         },
     ],
 
-    renderTimer: ErrorBoundary.wrap(({ channelId }: { channelId: string; }) => {
-        const time = useTimer({ deps: [channelId] });
+    renderTimerElement(channelId?: string) {
+        return React.createElement(SafeTimer, { channelId: channelId || "" });
+    },
 
-        return (
-            <p style={{ margin: 0, fontFamily: "var(--font-code)" }}>
-                {formatDuration(time, settings.store.format === "human")}
-            </p>
-        );
-    }, { noop: true }),
+    renderTimer: SafeTimer,
 });

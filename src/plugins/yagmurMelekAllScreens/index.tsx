@@ -12,8 +12,7 @@ import definePlugin, { OptionType } from "@utils/types";
 import { closeModal, Menu, React } from "@webpack/common";
 
 import { hookDesktopCapture, isStreamingAllScreens, subscribeSession, unhookDesktopCapture } from "./engine";
-import { ALL_SCREENS_MODAL_KEY, AllScreensModal, openAllScreensModal } from "./modal";
-import { cleanupScreenShareModalInjector, initScreenShareModalInjector } from "./modalInjector";
+import { ALL_SCREENS_MODAL_KEY, openAllScreensModal } from "./modal";
 
 const settings = definePluginSettings({
     autoHook: {
@@ -62,7 +61,7 @@ function AllScreensIcon() {
 
 export default definePlugin({
     name: "YagmurMelekAllScreens",
-    description: "Çoklu monitörlerde (3 ekran vb.) tüm ekranları WhatsApp tarzında aynı anda yan yana tek yayında paylaşmanızı sağlar.",
+    description: "Discord ekran paylaşım penceresine Tüm Ekranları Paylaş seçeneği ekler; bağlı monitörleri tek panoramik akış olarak gönderir.",
     authors: [{ name: "YagmurMelekDc", id: 0n }],
     enabledByDefault: false,
     settings,
@@ -96,12 +95,9 @@ export default definePlugin({
     },
 
     settingsAboutComponent: () => (
-        <div style={{ padding: "8px 0" }}>
-            <p style={{ marginBottom: 12, color: "var(--text-muted)" }}>
-                3 veya daha fazla ekranınız varsa, WhatsApp'ta olduğu gibi tüm ekranlarınızı yan yana tek bir panoramik yayında Discord'da paylaşabilirsiniz.
-            </p>
-            <AllScreensModal />
-        </div>
+        <p style={{ padding: "8px 0", color: "var(--text-muted)" }}>
+            Discord'un ekran paylaşım penceresindeki “Tüm Ekranları Paylaş” kaynağı, bağlı ekranları tek yatay yayında birleştirir. Kaynağı seçerek normal ekran paylaşımı gibi başlatabilirsiniz.
+        </p>
     ),
 
     toolboxActions: {
@@ -109,14 +105,10 @@ export default definePlugin({
     },
 
     start() {
-        if (settings.store.autoHook) {
-            hookDesktopCapture();
-        }
-        initScreenShareModalInjector();
+        if (settings.store.autoHook) hookDesktopCapture();
     },
 
     stop() {
-        cleanupScreenShareModalInjector();
         unhookDesktopCapture();
         closeModal(ALL_SCREENS_MODAL_KEY);
     }

@@ -49,7 +49,16 @@ export function Switch({ checked, onChange, disabled }: SwitchProps) {
 
     return (
         <div>
-            <div className={classes(switchCls("container", { checked, disabled, focusVisible }))}>
+            <div
+                className={classes(switchCls("container", { checked, disabled, focusVisible }))}
+                onClick={e => {
+                    if (disabled) return;
+                    if ((e.target as HTMLElement)?.tagName !== "INPUT") {
+                        e.stopPropagation();
+                        onChange(!checked);
+                    }
+                }}
+            >
                 <svg
                     className={switchCls("slider")}
                     viewBox="0 0 28 20"
@@ -83,7 +92,10 @@ export function Switch({ checked, onChange, disabled }: SwitchProps) {
                     className={switchCls("input")}
                     tabIndex={0}
                     checked={checked}
-                    onChange={e => onChange(e.currentTarget.checked)}
+                    onChange={e => {
+                        e.stopPropagation();
+                        onChange(e.currentTarget.checked);
+                    }}
                 />
             </div>
         </div>

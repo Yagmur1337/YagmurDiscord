@@ -28,3 +28,6 @@ release/
 installer/bin/
 installer/obj/
 installer/payload.zip
+installer/assets/thumb_cache/
+OLDSOURCE/
+ComingSoon/

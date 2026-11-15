@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { findByCodeLazy, findByPropsLazy, waitFor } from "@webpack";
+import { findByPropsLazy, waitFor } from "@webpack";
 
 export let React: typeof import("react");
 export let useState: typeof React.useState;
@@ -28,8 +28,8 @@ export let useReducer: typeof React.useReducer;
 export let useCallback: typeof React.useCallback;
 
 export const ReactDOM: typeof import("react-dom") = findByPropsLazy("createPortal");
-// 299 is an error code used in createRoot and createPortal
-export const createRoot: typeof import("react-dom/client").createRoot = findByCodeLazy("(299));", ".onRecoverableError");
+// Discord changed the implementation signature, but the public export remains stable.
+export const createRoot: typeof import("react-dom/client").createRoot = findByPropsLazy("createRoot");
 
 waitFor(["createElement", "useEffect"], m => {
     React = m;

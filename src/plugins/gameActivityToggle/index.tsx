@@ -26,7 +26,7 @@ import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import definePlugin, { OptionType } from "@utils/types";
 import { FluxStore } from "@vencord/discord-types";
 import { findByPropsLazy, findComponentByCodeLazy, findStoreLazy } from "@webpack";
-import { Menu, Popout, useRef, useState, useStateFromStores } from "@webpack/common";
+import { Menu, Popout, useEffect, useRef, useState } from "@webpack/common";
 
 import managedStyle from "./style.css?managed";
 
@@ -100,7 +100,21 @@ function GameActivityToggleButton(props: { nameplate?: any; }) {
     const { location } = settings.use(["location"]);
     const showCurrentGame = ShowCurrentGame.useSetting();
 
-    const connectedAccounts = useStateFromStores([ConnectedAccountsStore], () => ConnectedAccountsStore.getAccounts());
+    const [connectedAccounts, setConnectedAccounts] = useState<ConnectedAccount[]>([]);
+    useEffect(() => {
+        try {
+            const store = ConnectedAccountsStore;
+            const update = () => {
+                try { setConnectedAccounts(store.getAccounts() ?? []); } catch { setConnectedAccounts([]); }
+            };
+            if (typeof store?.addChangeListener === "function") store.addChangeListener(update);
+            update();
+            return () => { try { store?.removeChangeListener?.(update); } catch { } };
+        } catch {
+            // The ConnectedAccountsStore was removed in newer Discord builds.
+            setConnectedAccounts([]);
+        }
+    }, []);
     const spotifyAccounts = connectedAccounts.filter(account => account.type === "spotify" && !account.revoked);
     // The update is an API request which takes a bit to update the store, so we have to use our own state to reflect the change immediately
     const [shareSpotifyActivity, setShareSpotifyActivity] = useState(spotifyAccounts[0]?.showActivity ?? false);

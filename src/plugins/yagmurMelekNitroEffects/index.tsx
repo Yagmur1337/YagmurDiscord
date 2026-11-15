@@ -6,6 +6,7 @@
 
 import "./styles.css";
 
+import { addMessageDecoration, removeMessageDecoration } from "@api/MessageDecorations";
 import { definePluginSettings } from "@api/Settings";
 import { Divider } from "@components/Divider";
 import ErrorBoundary from "@components/ErrorBoundary";
@@ -396,6 +397,52 @@ function SettingsAboutComponent() {
             </div>
         </section>
     );
+}
+
+function applyNameStyleDirect(el: HTMLElement) {
+    try {
+        let styles: any = null;
+        if (settings.store.displayNameStyles) {
+            try { styles = JSON.parse(settings.store.displayNameStyles); } catch { }
+        }
+        const colorHex = styles?.colors?.[0] ? "#" + styles.colors[0].toString(16).padStart(6, "0") : "#d042f5";
+        const effectId = styles?.effectId ?? 3;
+
+        el.classList.add("ym-nitro-self-name");
+        el.style.setProperty("font-weight", "700", "important");
+
+        if (effectId === 3) { // Neon
+            el.style.setProperty("color", colorHex, "important");
+            el.style.setProperty("text-shadow", `0 0 6px ${colorHex}, 0 0 12px ${colorHex}, 0 0 20px ${colorHex}`, "important");
+            el.style.setProperty("-webkit-text-fill-color", colorHex, "important");
+        } else if (effectId === 2) { // Gradyan
+            const color2 = styles?.colors?.[1] ? "#" + styles.colors[1].toString(16).padStart(6, "0") : "#ffffff";
+            el.style.setProperty("background", `linear-gradient(90deg, ${colorHex}, ${color2})`, "important");
+            el.style.setProperty("-webkit-background-clip", "text", "important");
+            el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
+        } else if (effectId === 7) { // Prizma
+            el.style.setProperty("background", "linear-gradient(90deg, #ff0055, #ffaa00, #33cc33, #0099ff, #cc00ff)", "important");
+            el.style.setProperty("-webkit-background-clip", "text", "important");
+            el.style.setProperty("-webkit-text-fill-color", "transparent", "important");
+        } else { // Static
+            el.style.setProperty("color", colorHex, "important");
+            el.style.setProperty("-webkit-text-fill-color", colorHex, "important");
+        }
+    } catch { }
+}
+
+function YmNitroChatStyler() {
+    const spanRef = React.useRef<HTMLSpanElement>(null);
+    React.useLayoutEffect(() => {
+        if (!spanRef.current) return;
+        const root = spanRef.current.closest('li, [class*="message_"], [class*="contents_"], [class*="header_"]');
+        if (!root) return;
+        const usernameEls = root.querySelectorAll<HTMLElement>('[id^="message-username-"], [class*="username"], [class*="headerText"] [role="button"], [class*="name_"]');
+        for (const el of usernameEls) {
+            applyNameStyleDirect(el);
+        }
+    });
+    return <span ref={spanRef} style={{ display: "none" }} />;
 }
 
 export default definePlugin({
@@ -1102,7 +1149,7 @@ export default definePlugin({
         );
     },
 
-    async saveAndApplyTryItOut() {
+    saveAndApplyTryItOut() {
         try {
             const currentUser = UserStore.getCurrentUser();
             if (!currentUser) return;
@@ -1156,53 +1203,42 @@ export default definePlugin({
             if (avatarDecorationSkuId) settings.store.avatarDecorationSkuId = avatarDecorationSkuId;
             if (profileEffectId) settings.store.profileEffectId = profileEffectId;
 
-            const rawStyles = tryItOut.tryItOutDisplayNameStyles || pending.pendingDisplayNameStyles;
+            let rawStyles = tryItOut.tryItOutDisplayNameStyles || pending.pendingDisplayNameStyles;
+            if (!rawStyles && settings.store.displayNameStyles) {
+                try { rawStyles = JSON.parse(settings.store.displayNameStyles); } catch { }
+            }
             if (rawStyles) {
                 settings.store.displayNameStyles = JSON.stringify(rawStyles);
                 this.applyDisplayNameStylesGlobally(rawStyles);
             }
 
-            // 2. Encode to 3y3 bio tag
+            // Apply this preview locally. Discord's profile endpoint rejects these
+            // Nitro-only fields and an attempted request can leave the preview modal
+            // waiting indefinitely. Keep the user's account profile and bio untouched.
             const profile = UserProfileStore.getUserProfile(currentUser.id);
-            let bio = profile?.bio ?? "";
-            bio = strip3y3(bio);
-            const bannerFor3y3 = bannerUrl && (bannerUrl.startsWith("http://") || bannerUrl.startsWith("https://")) ? bannerUrl : undefined;
-            const encoded3y3 = encode3y3(primary || 0, accent || 0, bannerFor3y3);
-            const newBio = (bio.length > 0 ? bio + " " : "") + encoded3y3;
-
-            // 3. Save bio to Discord servers (non-nitro allowed)
-            try {
-                const actionMod = ((window as any).Vencord?.Webpack?.wreq?.("207803") as any);
-                if (actionMod?.gi) {
-                    await actionMod.gi({ bio: newBio });
-                } else if (RestAPI?.patch) {
-                    await RestAPI.patch({ url: "/users/@me/profile", body: { bio: newBio } });
-                }
-            } catch (apiErr) {
-                console.warn("[YagmurMelekNitroEffects] Profile bio save warning:", apiErr);
-            }
-
-            // 4. Update local user profile store
             if (profile) {
-                profile.bio = newBio;
                 if (primary && accent) {
                     profile.themeColors = [primary, accent];
-                    profile.premiumType = 2;
                 }
                 if (bannerUrl) {
                     profile.banner = bannerUrl;
                     (profile as any).hasBanner = true;
                 }
+                if (avatarDecorationSkuId) (profile as any).avatarDecoration = { skuId: avatarDecorationSkuId };
+                if (profileEffectId) (profile as any).profileEffect = { id: profileEffectId, skuId: profileEffectId };
+                if (rawStyles) (profile as any).displayNameStyles = rawStyles;
             }
+            if (rawStyles) this.applyDisplayNameStylesGlobally(rawStyles);
 
-            // 5. Update dynamic styles
+            // Refresh visible Discord components without waiting on a network request.
             this.updateDynamicStyles();
+            UserProfileStore.emitChange?.();
+            UserStore.emitChange?.();
 
-            // 6. Close try-it-out preview notice & pending changes
             FluxDispatcher.dispatch({ type: "USER_PROFILE_SETTINGS_RESET_TRY_IT_OUT_CHANGES" });
             FluxDispatcher.dispatch({ type: "USER_PROFILE_SETTINGS_RESET_PENDING_CHANGES" });
 
-            showToast("✨ YagmurDiscord: Profiliniz (Afiş, Renkler ve Efektler) ücretsiz olarak başarıyla kaydedildi!", Toasts.Type.SUCCESS);
+            showToast("YagmurDiscord görünümü bu cihazda uygulandı. Discord hesabına Nitro özellikleri yüklenmedi.", Toasts.Type.SUCCESS);
         } catch (err) {
             console.error("[YagmurMelekNitroEffects] saveAndApplyTryItOut error:", err);
             showToast("Kaydedilirken bir hata oluştu.", Toasts.Type.FAILURE);
@@ -1463,15 +1499,16 @@ export default definePlugin({
             if (styles) {
                 const colorHex = styles.colors?.[0] ? "#" + styles.colors[0].toString(16).padStart(6, "0") : "#d042f5";
                 const effectId = styles.effectId ?? 3;
+                const selfSelector = `.ym-nitro-self-name, [class*="username_"].ym-nitro-self-name, [class*="headerText_"] .ym-nitro-self-name, [class*="headerText_"] [role="button"].ym-nitro-self-name, [data-user-id="${currentId}"] [class*="username_"], [data-author-id="${currentId}"] [class*="username_"]`;
 
                 if (effectId === 3) { // Neon
                     css += `
-[data-user-id="${currentId}"] [class*="username_"],
+${selfSelector},
 [data-user-id="${currentId}"] [class*="userTag"] [class*="name_"],
 [class*="userPopout_"] [class*="nickname_"],
 [class*="userProfile_"] [class*="nickname_"] {
-    color: #ffffff !important;
-    text-shadow: 0 0 4px ${colorHex}, 0 0 10px ${colorHex}, 0 0 18px ${colorHex}, 0 0 30px ${colorHex} !important;
+    color: ${colorHex} !important;
+    text-shadow: 0 0 6px ${colorHex}, 0 0 12px ${colorHex}, 0 0 20px ${colorHex}, 0 0 32px ${colorHex} !important;
     font-weight: 700 !important;
     letter-spacing: 0.5px !important;
 }
@@ -1479,7 +1516,7 @@ export default definePlugin({
                 } else if (effectId === 2) { // Gradyan
                     const color2 = styles.colors?.[1] ? "#" + styles.colors[1].toString(16).padStart(6, "0") : "#ffffff";
                     css += `
-[data-user-id="${currentId}"] [class*="username_"],
+${selfSelector},
 [data-user-id="${currentId}"] [class*="userTag"] [class*="name_"],
 [class*="userPopout_"] [class*="nickname_"],
 [class*="userProfile_"] [class*="nickname_"] {
@@ -1491,7 +1528,7 @@ export default definePlugin({
 `;
                 } else if (effectId === 7) { // Prizma
                     css += `
-[data-user-id="${currentId}"] [class*="username_"],
+${selfSelector},
 [data-user-id="${currentId}"] [class*="userTag"] [class*="name_"],
 [class*="userPopout_"] [class*="nickname_"],
 [class*="userProfile_"] [class*="nickname_"] {
@@ -1503,7 +1540,7 @@ export default definePlugin({
 `;
                 } else { // Static
                     css += `
-[data-user-id="${currentId}"] [class*="username_"],
+${selfSelector},
 [data-user-id="${currentId}"] [class*="userTag"] [class*="name_"],
 [class*="userPopout_"] [class*="nickname_"],
 [class*="userProfile_"] [class*="nickname_"] {
@@ -1515,8 +1552,47 @@ export default definePlugin({
             }
 
             styleEl.textContent = css;
+            this.markCurrentUserNames(currentId);
         } catch (e) {
             console.error("[YagmurMelekNitroEffects] updateDynamicStyles error:", e);
+        }
+    },
+
+    nameObserver: null as MutationObserver | null,
+
+    markCurrentUserNames(currentId: string) {
+        const current = UserStore.getCurrentUser();
+        if (!current) return;
+        const currentUsername = current.username?.toLowerCase();
+        const currentGlobalName = current.globalName?.toLowerCase();
+        const names = document.querySelectorAll<HTMLElement>('[id^="message-username-"], [class*="username"], [class*="name_"], [data-author-id], [class*="headerText"] [role="button"]');
+        for (const name of names) {
+            let matches = name.dataset.userId === currentId || name.dataset.authorId === currentId;
+            if (!matches) {
+                const text = name.textContent?.trim().toLowerCase();
+                if (text && (
+                    (currentUsername && text.includes(currentUsername)) ||
+                    (currentGlobalName && text.includes(currentGlobalName)) ||
+                    (currentUsername && currentUsername.includes(text)) ||
+                    (currentGlobalName && currentGlobalName.includes(text))
+                )) {
+                    matches = true;
+                }
+            }
+            if (!matches) {
+                let node: HTMLElement | null = name;
+                for (let depth = 0; node && depth < 5; depth++, node = node.parentElement) {
+                    for (const key of Object.keys(node)) {
+                        if (!key.startsWith("__reactProps$") && !key.startsWith("__reactFiber$")) continue;
+                        const props = (node as any)[key]?.memoizedProps ?? (node as any)[key];
+                        const candidates = [props?.user, props?.author, props?.message?.author, props?.message?.user];
+                        if (candidates.some(user => user?.id === currentId)) matches = true;
+                    }
+                }
+            }
+            if (matches) {
+                applyNameStyleDirect(name);
+            }
         }
     },
 
@@ -1579,6 +1655,10 @@ export default definePlugin({
         this.applyToCurrentUser();
         this.updateDynamicStyles();
         this.setupModalButtonInjector();
+        if (!this.nameObserver && document.body) {
+            this.nameObserver = new MutationObserver(() => this.markCurrentUserNames(UserStore.getCurrentUser()?.id ?? ""));
+            this.nameObserver.observe(document.body, { childList: true, subtree: true });
+        }
 
         this.fluxListener = (action: any) => {
             switch (action.type) {
@@ -1624,9 +1704,26 @@ export default definePlugin({
         FluxDispatcher.subscribe("USER_PROFILE_UPDATE_SUCCESS", this.fluxListener);
         FluxDispatcher.subscribe("CURRENT_USER_UPDATE", this.fluxListener);
         FluxDispatcher.subscribe("CONNECTION_OPEN", this.fluxListener);
+
+        addMessageDecoration("ym-nitro-chat-name", ({ message }) => {
+            const currentId = UserStore.getCurrentUser()?.id;
+            if (!currentId || message?.author?.id !== currentId) return null;
+            return <YmNitroChatStyler />;
+        });
+
+        this.nameObserver = new MutationObserver(() => {
+            const currentId = UserStore.getCurrentUser()?.id;
+            if (currentId) this.markCurrentUserNames(currentId);
+        });
+        try {
+            this.nameObserver.observe(document.body, { childList: true, subtree: true });
+        } catch { }
     },
 
     stop() {
+        removeMessageDecoration("ym-nitro-chat-name");
+        this.nameObserver?.disconnect();
+        this.nameObserver = null;
         if (this.modalObserver) {
             this.modalObserver.disconnect();
             this.modalObserver = null;
