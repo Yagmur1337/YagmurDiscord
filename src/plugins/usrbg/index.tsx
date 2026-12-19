@@ -68,8 +68,8 @@ export default definePlugin({
             predicate: () => settings.store.voiceBackground,
             replacement: [
                 {
-                    match: /(?<=function\((\i),\i\)\{)(?=let.{20,40},style:)/,
-                    replace: "$1.style=$self.getVoiceBackgroundStyles($1);"
+                    match: /(?<=function(?: \i)?\((\i)(?:,\i)?\)\{)(?=let.{20,40},style:)/,
+                    replace: "$1={...$1,style:$self.getVoiceBackgroundStyles($1)??$1.style};"
                 }
             ]
         },
@@ -93,7 +93,7 @@ export default definePlugin({
     },
 
     getVoiceBackgroundStyles({ className, participantUserId }: any) {
-        if (className.includes("tile")) {
+        if (className?.includes("tile")) {
             if (this.userHasBackground(participantUserId)) {
                 return {
                     backgroundImage: `url(${this.getImageUrl(participantUserId)})`,

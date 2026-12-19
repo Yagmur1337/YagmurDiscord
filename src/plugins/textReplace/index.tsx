@@ -385,7 +385,7 @@ function applyRules(content: string): string {
 const TEXT_REPLACE_RULES_CHANNEL_ID = "1102784112584040479";
 export default definePlugin({
     name: "TextReplace",
-    description: yagmurMelekTranslate("Replace text in your messages. You can find pre-made rules in the #textreplace-rules channel in Vencord's Server"),
+    description: yagmurMelekTranslate("Replace text in your messages. You can find pre-made rules in the #textreplace-rules channel in YagmurDiscord's Server"),
     tags: ["Chat", "Customisation", "Utility"],
     authors: [Devs.AutumnVN, Devs.TheKodeToad],
 

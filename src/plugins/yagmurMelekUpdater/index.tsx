@@ -10,7 +10,7 @@ import { React } from "@webpack/common";
 
 import { HYPER_VERSION } from "./version";
 
-const native = VencordNative.pluginHelpers.YagmurMelekUpdater as PluginNative<typeof import("./native")>;
+const native = YagmurDiscordNative.pluginHelpers.YagmurMelekUpdater as PluginNative<typeof import("./native")>;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let interval: ReturnType<typeof setInterval> | undefined;
 let active = false;

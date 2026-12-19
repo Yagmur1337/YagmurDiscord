@@ -24,7 +24,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { Link } from "@components/Link";
 import { openSettingsTabModal, UpdaterTab } from "@components/settings";
-import { CONTRIB_ROLE_ID, Devs, DONOR_ROLE_ID, KNOWN_ISSUES_CHANNEL_ID, REGULAR_ROLE_ID, SUPPORT_CATEGORY_ID, SUPPORT_CHANNEL_ID, VENBOT_USER_ID, VENCORD_GUILD_ID } from "@utils/constants";
+import { CONTRIB_ROLE_ID, Devs, DONOR_ROLE_ID, KNOWN_ISSUES_CHANNEL_ID, REGULAR_ROLE_ID, SUPPORT_CATEGORY_ID, SUPPORT_CHANNEL_ID, VENBOT_USER_ID, YAGMURDISCORD_GUILD_ID } from "@utils/constants";
 import { sendMessage } from "@utils/discord";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { Logger } from "@utils/Logger";
@@ -47,7 +47,7 @@ import SettingsPlugin from "./settings";
 const CodeBlockRe = /```js\n(.+?)```/s;
 
 const AdditionalAllowedChannelIds = [
-    "1024286218801926184", // Vencord > #bot-commands
+    "1024286218801926184", // YagmurDiscord > #bot-commands
 ];
 
 const TrustedRolesIds = [
@@ -86,8 +86,8 @@ async function generateDebugInfoMessage() {
     })();
 
     const info = {
-        Vencord:
-            `v${VERSION} • [${gitHash}](<https://github.com/Vendicated/Vencord/commit/${gitHash}>)` +
+        YagmurDiscord:
+            `v${VERSION} • [${gitHash}](<https://github.com/Yagmur1337/YagmurDiscord/commit/${gitHash}>)` +
             `${SettingsPlugin.additionalInfo} - ${Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(BUILD_TIMESTAMP)}`,
         Client: `${RELEASE_CHANNEL} ~ ${client}`,
         Platform: navigator.platform
@@ -99,7 +99,7 @@ async function generateDebugInfoMessage() {
 
     const commonIssues = {
         "Activity Sharing disabled": tryOrElse(() => !ShowCurrentGame.getSetting(), false),
-        "Vencord DevBuild": !IS_STANDALONE,
+        "YagmurDiscord DevBuild": !IS_STANDALONE,
         "Has UserPlugins": Object.values(PluginMeta).some(m => m.userPlugin),
         "More than two weeks out of date": BUILD_TIMESTAMP < Date.now() - 12096e5,
     };
@@ -152,7 +152,7 @@ function DevBuildConfirmModal(props: RenderModalProps) {
             }}
         >
             <div>
-                <Forms.FormText>{yagmurMelekTranslate("You are using a custom build of Vencord, which we do not provide support for!")}</Forms.FormText>
+                <Forms.FormText>{yagmurMelekTranslate("You are using a custom build of YagmurDiscord, which we do not provide support for!")}</Forms.FormText>
 
                 <Forms.FormText className={Margins.top8}>
                     {yagmurMelekTranslate("We only provide support for") + " "}<Link href="https://vencord.dev/download">{yagmurMelekTranslate("official builds")}</Link>{yagmurMelekTranslate(". Either") + " "}<Link href="https://vencord.dev/download">{yagmurMelekTranslate("switch to an official build")}</Link> {yagmurMelekTranslate("or figure your issue out yourself.")}</Forms.FormText>
@@ -194,14 +194,14 @@ export default definePlugin({
             execute: () => ({ content: generatePluginList() })
         },
         {
-            name: "vencord-debug",
-            description: yagmurMelekTranslate("Send Vencord debug info"),
+            name: "yagmurdiscord-debug",
+            description: yagmurMelekTranslate("Send YagmurDiscord debug info"),
             predicate: ctx => isPluginDev(UserStore.getCurrentUser()?.id) || isSupportAllowedChannel(ctx.channel),
             execute: async () => ({ content: await generateDebugInfoMessage() })
         },
         {
-            name: "vencord-plugins",
-            description: yagmurMelekTranslate("Send Vencord plugin list"),
+            name: "yagmurdiscord-plugins",
+            description: yagmurMelekTranslate("Send YagmurDiscord plugin list"),
             predicate: ctx => isPluginDev(UserStore.getCurrentUser()?.id) || isSupportAllowedChannel(ctx.channel),
             execute: () => ({ content: generatePluginList() })
         }
@@ -230,7 +230,7 @@ export default definePlugin({
                             onCancel={() => openSettingsTabModal(UpdaterTab!)}
                         >
                             <div>
-                                <Forms.FormText>{yagmurMelekTranslate("You are using an outdated version of Vencord! Chances are, your issue is already fixed.")}</Forms.FormText>
+                                <Forms.FormText>{yagmurMelekTranslate("You are using an outdated version of YagmurDiscord! Chances are, your issue is already fixed.")}</Forms.FormText>
                                 <Forms.FormText className={Margins.top8}>
                                     {yagmurMelekTranslate("Please first update before asking for support!")}</Forms.FormText>
                                 <Forms.FormText className={Margins.top8}>
@@ -242,7 +242,7 @@ export default definePlugin({
                 }
             }
 
-            const roles = GuildMemberStore.getSelfMember(VENCORD_GUILD_ID)?.roles;
+            const roles = GuildMemberStore.getSelfMember(YAGMURDISCORD_GUILD_ID)?.roles;
             if (!roles || TrustedRolesIds.some(id => roles.includes(id))) return;
 
             if (!IS_WEB && IS_UPDATER_DISABLED) {
@@ -254,9 +254,9 @@ export default definePlugin({
                         variant="primary"
                     >
                         <div>
-                            <Forms.FormText>{yagmurMelekTranslate("You are using an externally updated Vencord version, which we do not provide support for!")}</Forms.FormText>
+                            <Forms.FormText>{yagmurMelekTranslate("You are using an externally updated YagmurDiscord version, which we do not provide support for!")}</Forms.FormText>
                             <Forms.FormText className={Margins.top8}>
-                                {yagmurMelekTranslate("Please either switch to an") + " "}<Link href="https://vencord.dev/download">{yagmurMelekTranslate("officially supported version of Vencord")}</Link>{yagmurMelekTranslate(", or contact your package maintainer for support instead.")}</Forms.FormText>
+                                {yagmurMelekTranslate("Please either switch to an") + " "}<Link href="https://vencord.dev/download">{yagmurMelekTranslate("officially supported version of YagmurDiscord")}</Link>{yagmurMelekTranslate(", or contact your package maintainer for support instead.")}</Forms.FormText>
                         </div>
                     </ConfirmModal>
                 ));
@@ -303,20 +303,20 @@ export default definePlugin({
         }
 
         if (props.channel.parent_id === SUPPORT_CATEGORY_ID && PermissionStore.can(PermissionsBits.SEND_MESSAGES, props.channel)) {
-            if (props.message.content.includes("/vencord-debug") || props.message.content.includes("/vencord-plugins")) {
+            if (props.message.content.includes("/yagmurdiscord-debug") || props.message.content.includes("/yagmurdiscord-plugins")) {
                 buttons.push(
                     <Button
                         key="vc-dbg"
                         color={Button.Colors.PRIMARY}
                         onClick={async () => sendMessage(props.channel.id, { content: await generateDebugInfoMessage() })}
                     >
-                        {yagmurMelekTranslate("Run /vencord-debug")}</Button>,
+                        {yagmurMelekTranslate("Run /yagmurdiscord-debug")}</Button>,
                     <Button
                         key="vc-plg-list"
                         color={Button.Colors.PRIMARY}
                         onClick={async () => sendMessage(props.channel.id, { content: generatePluginList() })}
                     >
-                        {yagmurMelekTranslate("Run /vencord-plugins")}</Button>
+                        {yagmurMelekTranslate("Run /yagmurdiscord-plugins")}</Button>
                 );
             }
         }
@@ -354,8 +354,8 @@ export default definePlugin({
 
         return (
             <Card variant="warning" className={Margins.top8} defaultPadding>
-                {yagmurMelekTranslate("Please do not private message Vencord plugin developers for support!")}<br />
-                {yagmurMelekTranslate("Instead, use the Vencord support channel:") + " "}{Parser.parse("https://discord.com/channels/1015060230222131221/1026515880080842772")}
+                {yagmurMelekTranslate("Please do not private message YagmurDiscord plugin developers for support!")}<br />
+                {yagmurMelekTranslate("Instead, use the YagmurDiscord support channel:") + " "}{Parser.parse("https://discord.com/channels/1015060230222131221/1026515880080842772")}
                 {!ChannelStore.getChannel(SUPPORT_CHANNEL_ID) && " (Click the link to join)"}
             </Card>
         );

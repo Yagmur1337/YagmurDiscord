@@ -79,7 +79,7 @@ const pluginSettings = definePluginSettings(
 );
 
 
-const Native = VencordNative.pluginHelpers.OpenInApp as PluginNative<typeof import("./native")>;
+const Native = YagmurDiscordNative.pluginHelpers.OpenInApp as PluginNative<typeof import("./native")>;
 
 export default definePlugin({
     name: "OpenInApp",
@@ -105,7 +105,7 @@ export default definePlugin({
                     replace: "true"
                 },
                 {
-                    match: /\(0,\i\.isDesktop\)\(\)/,
+                    match: /\(0,\i\.\i\)\(\)(?=\|\|\(\i=window\.open)/,
                     replace: "true"
                 }
             ]
@@ -139,7 +139,7 @@ export default definePlugin({
                 showToast(yagmurMelekTranslate("Opened link in native app"), Toasts.Type.SUCCESS);
 
                 const newUrl = url.replace(rule.match, rule.replace);
-                VencordNative.native.openExternal(newUrl);
+                YagmurDiscordNative.native.openExternal(newUrl);
 
                 event?.preventDefault();
                 return true;
@@ -158,7 +158,7 @@ export default definePlugin({
     handleAccountView(e: MouseEvent, platformType: string, userId: string) {
         const rule = UrlReplacementRules[platformType];
         if (rule?.accountViewReplace && pluginSettings.store[platformType]) {
-            VencordNative.native.openExternal(rule.accountViewReplace(userId));
+            YagmurDiscordNative.native.openExternal(rule.accountViewReplace(userId));
             e.preventDefault();
             return true;
         }

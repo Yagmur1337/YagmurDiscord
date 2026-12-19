@@ -24,10 +24,10 @@ import { getCurrentGuild } from "@utils/discord";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType } from "@utils/types";
-import type { Emoji, Message, RenderModalProps, Sticker } from "@vencord/discord-types";
-import { StickerFormatType } from "@vencord/discord-types/enums";
-import { findByCodeLazy, findByPropsLazy } from "@webpack";
-import { ChannelStore, ConfirmModal, DraftType, EmojiStore, FluxDispatcher, Forms, GuildMemberStore, IconUtils, openModal, Parser, PermissionsBits, PermissionStore, React, StickersStore, UploadHandler, UserSettingsActionCreators, UserSettingsProtoStore, UserStore } from "@webpack/common";
+import type { CloudUpload as TCloudUpload, Emoji, Message, RenderModalProps, Sticker } from "@vencord/discord-types";
+import { CloudUploadPlatform, StickerFormatType } from "@vencord/discord-types/enums";
+import { findByCodeLazy, findByPropsLazy, findLazy } from "@webpack";
+import { ChannelStore, ConfirmModal, DraftType, EmojiStore, FluxDispatcher, Forms, GuildMemberStore, IconUtils, openModal, Parser, PermissionsBits, PermissionStore, React, StickersStore, UploadAttachmentStore, UploadHandler, UserSettingsActionCreators, UserSettingsProtoStore, UserStore } from "@webpack/common";
 import { applyPalette, GIFEncoder, quantize } from "gifenc";
 import type { ReactElement, ReactNode } from "react";
 
@@ -201,6 +201,9 @@ function showCannotEmbedNotice() {
     });
 }
 
+const CloudUpload: typeof TCloudUpload = findLazy(m => m.prototype?.trackUploadFinished);
+const MAX_UPLOADS = 10;
+
 export default definePlugin({
     name: "FakeNitro",
     authors: [Devs.Arjix, Devs.D3SOX, Devs.Ven, Devs.fawn, Devs.captain, Devs.Nuckyz, Devs.AutumnVN, Devs.sadan],
@@ -349,14 +352,10 @@ export default definePlugin({
                 {
                     // Call our function to decide whether the emoji link should be kept or not (modern Discord)
                     predicate: () => settings.store.transformEmojis,
-                    match: /(\i)=\(0,(\i)\.k5\)\((\i)\)&&\(0,\2\.iz\)\(\(0,\2\.dn\)\((\i),(\i)\)\)\?\[\]:\4/,
-                    replace: "$1=(0,$2.k5)($3)&&(0,$2.iz)((0,$2.dn)($4,$5))&&!$self.shouldKeepEmojiLink($4)?[]:$4"
-                },
-                {
-                    // Legacy fallback for older Discord versions
-                    predicate: () => settings.store.transformEmojis,
-                    match: /1!==(\i)\.length\|\|1!==\i\.length/,
-                    replace: (m, content) => `${m}||$self.shouldKeepEmojiLink(${content}[0])`
+                    match: /(\i)=\(0,(\i)\.k5\)\((\i)\)&&\(0,\2\.iz\)\(\(0,\2\.dn\)\((\i),(\i)\)\)\?\[\]:\4|1!==(\i)\.length\|\|1!==\i\.length/,
+                    replace: (m, result, mod, input, content, opts, legacy) => legacy
+                        ? `${m}||$self.shouldKeepEmojiLink(${legacy}[0])`
+                        : `${result}=(0,${mod}.k5)(${input})&&(0,${mod}.iz)((0,${mod}.dn)(${content},${opts}))&&!$self.shouldKeepEmojiLink(${content})?[]:${content}`
                 },
                 {
                     // Patch the rendered message content to add fake nitro emojis or remove sticker links
@@ -849,7 +848,7 @@ export default definePlugin({
         return `https://media.discordapp.net/stickers/${id}.${ext}?size=${settings.store.stickerSize}`;
     },
 
-    async sendAnimatedSticker(stickerLink: string, stickerId: string, channelId: string) {
+    async makeAnimatedStickerFile(stickerLink: string, stickerId: string) {
 
         const { frames, width, height } = await fetch(stickerLink)
             .then(res => res.arrayBuffer())
@@ -902,8 +901,7 @@ export default definePlugin({
 
         gif.finish();
 
-        const file = new File([gif.bytesView() as Uint8Array<ArrayBuffer>], `${stickerId}.gif`, { type: "image/gif" });
-        UploadHandler.promptToUpload([file], ChannelStore.getChannel(channelId), DraftType.ChannelMessage);
+        return new File([gif.bytesView() as Uint8Array<ArrayBuffer>], `${stickerId}.gif`, { type: "image/gif" });
     },
 
     canUseEmote(e: Emoji, channelId: string) {
@@ -931,7 +929,7 @@ export default definePlugin({
             return;
         }
 
-        this.preSend = addMessagePreSendListener(async (channelId, messageObj, options) => {
+        this.preSend = addMessagePreSendListener(async (channelId, messageObj, options, props) => {
             const { guildId } = this;
 
             let hasBypass = false;
@@ -949,7 +947,7 @@ export default definePlugin({
                     break stickerBypass;
 
                 const canUseStickers = this.canUseStickers && hasExternalStickerPerms(channelId);
-                if (sticker.available !== false && (canUseStickers || sticker.guild_id === guildId))
+                if (sticker.available !== false && (canUseStickers || (guildId != null && sticker.guild_id === guildId)))
                     break stickerBypass;
 
                 const link = this.getStickerLink(sticker);
@@ -969,11 +967,24 @@ export default definePlugin({
                                 </div>
                             </ConfirmModal>
                         ));
-                    } else {
-                        this.sendAnimatedSticker(link, sticker.id, channelId);
+                        return { cancel: true };
                     }
 
-                    return { cancel: true };
+                    try {
+                        const file = await this.makeAnimatedStickerFile(link, sticker.id);
+                        const draftType = props?.type?.drafts?.type ?? DraftType.ChannelMessage;
+                        const uploads = options.attachmentsToUpload ?? [];
+                        if (Math.max(uploads.length, UploadAttachmentStore.getUploadCount(channelId, draftType)) >= MAX_UPLOADS) {
+                            UploadHandler.promptToUpload([file], ChannelStore.getChannel(channelId), draftType);
+                            return { cancel: true };
+                        }
+                        const upload = new CloudUpload({ file, platform: CloudUploadPlatform.WEB }, channelId);
+                        options.attachmentsToUpload = [...uploads, upload];
+                        options.stickerIds!.length = 0;
+                    } catch (err) {
+                        new Logger("FakeNitro").error("Failed to prepare animated sticker", err);
+                        return { cancel: true };
+                    }
                 } else {
                     hasBypass = true;
 
@@ -989,7 +1000,7 @@ export default definePlugin({
             }
 
             if (s.enableEmojiBypass) {
-                for (const emoji of messageObj.validNonShortcutEmojis) {
+                for (const emoji of messageObj.validNonShortcutEmojis ?? []) {
                     if (this.canUseEmote(emoji, channelId)) continue;
 
                     hasBypass = true;

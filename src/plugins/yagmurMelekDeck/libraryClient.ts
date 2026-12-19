@@ -11,7 +11,7 @@ import { LibraryTrack, libraryUrl, MAX_TRACK_BYTES, readLimited, validateLibrary
 
 async function read(file: string): Promise<Uint8Array> {
     if (IS_DISCORD_DESKTOP) {
-        const native = VencordNative.pluginHelpers.YagmurMelekDeck as PluginNative<typeof import("./native")>;
+        const native = YagmurDiscordNative.pluginHelpers.YagmurMelekDeck as PluginNative<typeof import("./native")>;
         return new Uint8Array(await native.readLibraryFile(file));
     }
     return readLimited(await fetch(libraryUrl(file), { credentials: "omit", signal: AbortSignal.timeout(60000), cache: "no-store" }), file === "catalog.json" ? 256 * 1024 : MAX_TRACK_BYTES);

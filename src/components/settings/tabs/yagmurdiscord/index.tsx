@@ -28,7 +28,7 @@ import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { openContributorModal } from "@components/settings/tabs/plugins/ContributorModal";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import SettingsPlugin from "@plugins/_core/settings";
-import { gitRemote } from "@shared/vencordUserAgent";
+import { gitRemote } from "@shared/yagmurdiscordUserAgent";
 import { IS_WINDOWS } from "@utils/constants";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { Margins } from "@utils/margins";
@@ -136,7 +136,7 @@ function Switches() {
     });
 }
 
-function VencordSettings() {
+function YagmurDiscordSettings() {
     const donateImage = useMemo(() =>
         Math.random() > 0.5 ? DEFAULT_DONATE_IMAGE : SHIGGY_DONATE_IMAGE,
         []
@@ -202,7 +202,7 @@ function VencordSettings() {
                     <QuickAction
                         Icon={PaintbrushIcon}
                         text="Edit QuickCSS"
-                        action={() => VencordNative.quickCss.openEditor()}
+                        action={() => YagmurDiscordNative.quickCss.openEditor()}
                     />
                     {!IS_WEB && (
                         <>
@@ -214,14 +214,14 @@ function VencordSettings() {
                             <QuickAction
                                 Icon={FolderIcon}
                                 text="Open Settings Folder"
-                                action={() => VencordNative.settings.openFolder()}
+                                action={() => YagmurDiscordNative.settings.openFolder()}
                             />
                         </>
                     )}
                     <QuickAction
                         Icon={GithubIcon}
                         text="View Source Code"
-                        action={() => VencordNative.native.openExternal("https://github.com/" + gitRemote)}
+                        action={() => YagmurDiscordNative.native.openExternal("https://github.com/" + gitRemote)}
                     />
                 </QuickActionCard>
             </section>
@@ -250,4 +250,4 @@ function VencordSettings() {
     );
 }
 
-export default wrapTab(VencordSettings, "YagmurMelekDc Settings");
+export default wrapTab(YagmurDiscordSettings, "YagmurMelekDc Settings");

@@ -16,11 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-export const VENCORD_FILES = [
-    IS_DISCORD_DESKTOP ? "patcher.js" : "vencordDesktopMain.js",
-    IS_DISCORD_DESKTOP ? "preload.js" : "vencordDesktopPreload.js",
-    IS_DISCORD_DESKTOP ? "renderer.js" : "vencordDesktopRenderer.js",
-    IS_DISCORD_DESKTOP ? "renderer.css" : "vencordDesktopRenderer.css",
+export const YAGMURDISCORD_FILES = [
+    IS_DISCORD_DESKTOP ? "patcher.js" : "yagmurdiscordDesktopMain.js",
+    IS_DISCORD_DESKTOP ? "preload.js" : "yagmurdiscordDesktopPreload.js",
+    IS_DISCORD_DESKTOP ? "renderer.js" : "yagmurdiscordDesktopRenderer.js",
+    IS_DISCORD_DESKTOP ? "renderer.css" : "yagmurdiscordDesktopRenderer.css",
 ];
 
 export function serializeErrors(func: (...args: any[]) => any) {

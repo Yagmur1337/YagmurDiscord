@@ -18,6 +18,7 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
+import { SentryInitializationCancelled } from "@utils/errorLogStore";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { Logger } from "@utils/Logger";
 import definePlugin, { OptionType, StartAt } from "@utils/types";
@@ -128,7 +129,7 @@ export default definePlugin({
                 Reflect.deleteProperty(Function.prototype, "d");
                 Reflect.deleteProperty(window, "DiscordSentry");
 
-                throw new Error("Sentry successfully disabled");
+                throw new SentryInitializationCancelled("Sentry successfully disabled");
             }
         });
 

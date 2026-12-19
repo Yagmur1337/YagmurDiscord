@@ -32,13 +32,13 @@ export default definePlugin({
     authors: [Devs.Megu],
     start() {
         SettingsPlugin.customEntries.push({
-            key: "vencord_startup_timings",
+            key: "yagmurdiscord_startup_timings",
             title: yagmurMelekTranslate("Startup Timings"),
             Component: StartupTimingPage,
             Icon: ClockIcon
         });
     },
     stop() {
-        removeFromArray(SettingsPlugin.customEntries, e => e.key === "vencord_startup_timings");
+        removeFromArray(SettingsPlugin.customEntries, e => e.key === "yagmurdiscord_startup_timings");
     },
 });

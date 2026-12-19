@@ -168,6 +168,13 @@ export default definePlugin({
                 match: /userId:\i\.id,guild:\i\}\)(?=])/,
                 replace: "$&,$self.profilePopoutComponent(arguments[0])"
             }
+        },
+        {
+            find: '.getByName("fork_and_knife")',
+            replacement: {
+                match: /targetUserId:\i\.id.{0,60}?]}\)(?=])/,
+                replace: "$&,$self.profilePopoutComponent(arguments[0])"
+            }
         }
     ],
 

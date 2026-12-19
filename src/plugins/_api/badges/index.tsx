@@ -37,8 +37,8 @@ import { ContextMenuApi, Forms, Menu, Modal, openModal, Toasts, UserStore } from
 const CONTRIBUTOR_BADGE = "https://cdn.discordapp.com/emojis/1092089799109775453.png?size=64";
 
 const ContributorBadge: ProfileBadge = {
-    id: "vencord_contributor_badge",
-    description: yagmurMelekTranslate("Vencord Contributor"),
+    id: "yagmurdiscord_contributor_badge",
+    description: yagmurMelekTranslate("YagmurDiscord Contributor"),
     iconSrc: CONTRIBUTOR_BADGE,
     position: BadgePosition.START,
     shouldShow: ({ userId }) => shouldShowContributorBadge(userId),
@@ -98,14 +98,8 @@ export default definePlugin({
                     match: /alt:" ","aria-hidden":!0,src:.{0,50}(\i).iconSrc/,
                     replace: "...$1.props,$&"
                 },
-                // Path with 2026-04-badge-discovery OFF
                 {
-                    match: /(?<=forceOpen:.{0,40}?ariaHidden:!0,)children:(?=.{0,50}?(\i)\.id)/,
-                    replace: "children:$1.component?$self.renderBadgeComponent({...$1}):"
-                },
-                // Path with 2026-04-badge-discovery ON
-                {
-                    match: /(?<=fallbackIconSrc:.{0,50}?)children:(?=.{0,50}?(\i)\.id)/,
+                    match: /(?<=forceOpen:.{0,40}?ariaHidden:!0,|fallbackIconSrc:.{0,80}?,)children:(?=.{0,50}?(\i)\.id)/g,
                     replace: "children:$1.component?$self.renderBadgeComponent({...$1}):"
                 },
                 // handle onClick and onContextMenu
@@ -185,7 +179,7 @@ export default definePlugin({
 
     getDonorBadges(userId: string) {
         return DonorBadges[userId]?.map((badge, idx) => ({
-            id: `vencord_donor_badge_${idx}`,
+            id: `yagmurdiscord_donor_badge_${idx}`,
             iconSrc: badge.badge,
             description: badge.tooltip,
             position: BadgePosition.START,
@@ -202,7 +196,7 @@ export default definePlugin({
                 openModal(props => (
                     <ErrorBoundary noop onError={() => {
                         props.onClose();
-                        VencordNative.native.openExternal("https://github.com/sponsors/Vendicated");
+                        YagmurDiscordNative.native.openExternal("https://github.com/sponsors/Vendicated");
                     }}>
                         <Modal
                             {...props}
@@ -217,7 +211,7 @@ export default definePlugin({
                                 >
                                     <Flex justifyContent="center" alignItems="center" gap="0.5em">
                                         <Heart />
-                                        {yagmurMelekTranslate("Vencord Donor")}</Flex>
+                                        {yagmurMelekTranslate("YagmurDiscord Donor")}</Flex>
                                 </Forms.FormTitle>
                             }
                         >
@@ -238,9 +232,9 @@ export default definePlugin({
                                 </Flex>
                                 <div style={{ padding: "1em" }}>
                                     <Forms.FormText>
-                                        {yagmurMelekTranslate("This Badge is a special perk for Vencord Donors")}</Forms.FormText>
+                                        {yagmurMelekTranslate("This Badge is a special perk for YagmurDiscord Donors")}</Forms.FormText>
                                     <Forms.FormText className={Margins.top20}>
-                                        {yagmurMelekTranslate("Please consider supporting the development of Vencord by becoming a donor. It would mean a lot!!")}</Forms.FormText>
+                                        {yagmurMelekTranslate("Please consider supporting the development of YagmurDiscord by becoming a donor. It would mean a lot!!")}</Forms.FormText>
                                 </div>
                             </div>
                             <div>

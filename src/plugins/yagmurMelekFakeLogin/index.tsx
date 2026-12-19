@@ -8,11 +8,10 @@
 import { addProfileBadge, BadgePosition, BadgeUserArgs, ProfileBadge, removeProfileBadge } from "@api/Badges";
 import { addMemberListDecorator, removeMemberListDecorator } from "@api/MemberListDecorators";
 import { addMessageDecoration, removeMessageDecoration } from "@api/MessageDecorations";
-import { definePluginSettings } from "@api/Settings";
-import { FormSwitch } from "@components/FormSwitch";
+import { definePluginSettings, PlainSettings } from "@api/Settings";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByProps, findStore, findStoreLazy } from "@webpack";
-import { AuthenticationStore, Button, FluxDispatcher, PresenceStore, React, showToast, Toasts, Tooltip, UserStore, useState } from "@webpack/common";
+import { AuthenticationStore, FluxDispatcher, PresenceStore, Tooltip, UserStore, useState } from "@webpack/common";
 
 export interface PlatformConfig {
     id: string;
@@ -71,37 +70,37 @@ export const settings = definePluginSettings({
         type: OptionType.BOOLEAN,
         description: "VR (Discord VR) Durumu",
         default: true,
-        restartNeeded: false
+        hidden: true
     },
     enablePC: {
         type: OptionType.BOOLEAN,
         description: "PC (Masaüstü) Durumu",
         default: false,
-        restartNeeded: false
+        hidden: true
     },
     enableMobile: {
         type: OptionType.BOOLEAN,
         description: "Mobil (Android - Yeşil Telefon Simgesi) Durumu",
         default: false,
-        restartNeeded: false
+        hidden: true
     },
     enableWeb: {
         type: OptionType.BOOLEAN,
         description: "Web Tarayıcısı Durumu",
         default: false,
-        restartNeeded: false
+        hidden: true
     },
     multiSession: {
         type: OptionType.BOOLEAN,
         description: "Hepsini Aç / Aynı Anda Hepsinde Aktif Ol (Çoklu Platform)",
         default: false,
-        restartNeeded: false
+        hidden: true
     },
     primaryPlatform: {
         type: OptionType.STRING,
         description: "Tekli modda geçerli platform",
         default: "vr",
-        restartNeeded: false
+        hidden: true
     }
 });
 
@@ -313,7 +312,7 @@ function startSecondaryGateway() {
     } catch { }
 }
 
-function syncPlatformState(shouldReconnect = false) {
+function syncPlatformState() {
     (window as any).__yagmurMelekFakeLoginStatus = () => getEffectiveStatusMap();
 
     if (settings.store.multiSession) {
@@ -334,9 +333,6 @@ function syncPlatformState(shouldReconnect = false) {
         }
     } catch { }
 
-    if (shouldReconnect) {
-        reconnectGateway();
-    }
 }
 
 // Icons for client visibility
@@ -428,139 +424,51 @@ const vrBadge: ProfileBadge = {
 };
 
 function SettingsComponent() {
-    const [, forceUpdate] = useState({});
-    const [vr, setVR] = useState(settings.store.enableVR);
-    const [pc, setPC] = useState(settings.store.enablePC);
-    const [mobile, setMobile] = useState(settings.store.enableMobile);
-    const [multi, setMulti] = useState(settings.store.multiSession);
+    const [selected, setSelected] = useState(getEffectivePlatform);
+    const [busy, setBusy] = useState(false);
+    const [failure, setFailure] = useState("");
 
-    const toggleVR = (val: boolean) => {
-        setVR(val);
-        settings.store.enableVR = val;
-        if (!multi && val) {
-            setPC(false);
-            setMobile(false);
-            settings.store.enablePC = false;
-            settings.store.enableMobile = false;
+    async function applySelection() {
+        if (busy) return;
+        setBusy(true);
+        setFailure("");
+        try {
+            const multi = selected === "multi";
+            Object.assign(settings.store, {
+                enableVR: multi || selected === "vr",
+                enablePC: multi || selected === "pc",
+                enableMobile: multi || selected === "mobile",
+                enableWeb: selected === "web",
+                multiSession: multi,
+                primaryPlatform: selected
+            });
+            await YagmurDiscordNative.settings.set(PlainSettings);
+            const saved = YagmurDiscordNative.settings.get().plugins["YağmurMelekFakeLogin"];
+            if (saved?.primaryPlatform !== selected) throw new Error("Cihaz seçimi kaydedilemedi.");
+            location.reload();
+        } catch (error) {
+            console.error("YağmurMelekFakeLogin", error);
+            setFailure("Ayar kaydedilemedi veya Discord yenilenemedi. Hata günlüklerini kontrol et.");
+            setBusy(false);
         }
-        syncPlatformState(true);
-        forceUpdate({});
-    };
-
-    const togglePC = (val: boolean) => {
-        setPC(val);
-        settings.store.enablePC = val;
-        if (!multi && val) {
-            setVR(false);
-            setMobile(false);
-            settings.store.enableVR = false;
-            settings.store.enableMobile = false;
-        }
-        syncPlatformState(true);
-        forceUpdate({});
-    };
-
-    const toggleMobile = (val: boolean) => {
-        setMobile(val);
-        settings.store.enableMobile = val;
-        if (!multi && val) {
-            setVR(false);
-            setPC(false);
-            settings.store.enableVR = false;
-            settings.store.enablePC = false;
-        }
-        syncPlatformState(true);
-        forceUpdate({});
-    };
-
-    const toggleMulti = (val: boolean) => {
-        setMulti(val);
-        settings.store.multiSession = val;
-        if (val) {
-            setVR(true);
-            setPC(true);
-            setMobile(true);
-            settings.store.enableVR = true;
-            settings.store.enablePC = true;
-            settings.store.enableMobile = true;
-        } else {
-            setVR(true);
-            setPC(false);
-            setMobile(false);
-            settings.store.enableVR = true;
-            settings.store.enablePC = false;
-            settings.store.enableMobile = false;
-        }
-        syncPlatformState(true);
-        forceUpdate({});
-    };
-
-    const handleReconnect = (e?: React.SyntheticEvent) => {
-        if (e) {
-            e.preventDefault();
-            e.stopPropagation();
-        }
-        syncPlatformState(true);
-        showToast("Discord Gateway yeniden bağlandı! Platform durumu güncellendi.", Toasts.Type.SUCCESS);
-        forceUpdate({});
-    };
+    }
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "10px 0" }}>
-            <div style={{ background: "rgba(88, 101, 242, 0.1)", border: "1px solid rgba(88, 101, 242, 0.3)", borderRadius: "8px", padding: "12px 16px" }}>
-                <div style={{ fontSize: "14px", fontWeight: "700", color: "#5865f2", marginBottom: "4px" }}>
-                    🌐 Herkeste Görünen Gerçek Platform Durumu (Gateway Seviyesi)
-                </div>
-                <div style={{ fontSize: "12px", color: "var(--text-muted, #949ba4)", lineHeight: "18px" }}>
-                    Bu ayarlar Discord sunucularına doğrudan iletilir. Diğer kullanıcılar (telefon, tarayıcı veya masaüstü Discord kullananlar dahil) profilinizi seçtiğiniz platformda görür. Ses ve görüntülü aramalarınızla %100 uyumludur.
-                </div>
-            </div>
-
-            <div style={{ background: "var(--background-secondary, #2b2d31)", borderRadius: "8px", padding: "12px 16px" }}>
-                <FormSwitch
-                    title="VR > (Discord VR)"
-                    description="Profilinizi Sanal Gerçeklik Başlığında (VR) online gösterir."
-                    value={vr}
-                    onChange={toggleVR}
-                />
-            </div>
-
-            <div style={{ background: "var(--background-secondary, #2b2d31)", borderRadius: "8px", padding: "12px 16px" }}>
-                <FormSwitch
-                    title="PC > (Masaüstü / Windows)"
-                    description="Profilinizi Bilgisayarda / Masaüstü Discord uygulamasında gösterir."
-                    value={pc}
-                    onChange={togglePC}
-                />
-            </div>
-
-            <div style={{ background: "var(--background-secondary, #2b2d31)", borderRadius: "8px", padding: "12px 16px" }}>
-                <FormSwitch
-                    title="Mobile > (Discord Mobil / Android)"
-                    description="Avatarınızın yanında yeşil telefon simgesi çıkar ve mobil oturumda gösterir."
-                    value={mobile}
-                    onChange={toggleMobile}
-                />
-            </div>
-
-            <div style={{ background: "rgba(35, 165, 90, 0.1)", border: "1px solid rgba(35, 165, 90, 0.3)", borderRadius: "8px", padding: "12px 16px" }}>
-                <FormSwitch
-                    title="Hepsini Aç / Aynı Anda Hepsinde Aktif Ol (Çoklu Platform)"
-                    description="VR ve Mobil özelliklerini tek birleşik profilde birleştirir; arkadaş listenizde tüm platformlarda aktif görünürsünüz."
-                    value={multi}
-                    onChange={toggleMulti}
-                />
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "8px" }}>
-                <Button
-                    color={Button.Colors.BRAND}
-                    onClick={handleReconnect}
-                    style={{ fontWeight: "700", cursor: "pointer", pointerEvents: "auto" }}
-                >
-                    🔄 Bağlantıyı Yenile & Platformu Güncelle
-                </Button>
-            </div>
+        <div style={{ display: "grid", gap: 10, padding: "10px 0" }}>
+            <p>Bir cihaz seç. Uyguladığında Discord yeniden yüklenir ve ses bağlantısı kesilebilir.</p>
+            {Object.values(PLATFORMS).map(({ id, label }) => (
+                <label key={id} style={{ display: "flex", alignItems: "center", gap: 10, padding: 12, cursor: "pointer",
+                    background: selected === id ? "rgba(88,101,242,.25)" : "var(--background-secondary)", borderRadius: 8 }}>
+                    <input type="radio" name="ym-platform" checked={selected === id} disabled={busy} onChange={() => setSelected(id)} />
+                    {label}
+                </label>
+            ))}
+            <button type="button" disabled={busy} onClick={applySelection}
+                style={{ padding: "12px 16px", background: "#4752c4", color: "white", fontWeight: 600, borderRadius: 8,
+                    cursor: busy ? "wait" : "pointer", pointerEvents: "auto", position: "relative", zIndex: 1 }}>
+                {busy ? "Kaydediliyor…" : "Kaydet ve Discord’u yenile"}
+            </button>
+            {failure && <div role="alert">{failure}</div>}
         </div>
     );
 }
@@ -571,7 +479,7 @@ let keyListener: ((e: KeyboardEvent) => void) | null = null;
 
 export default definePlugin({
     name: "YağmurMelekFakeLogin",
-    description: "Discord Durumunuzu VR (Discord VR), PC veya Mobil platformunda gösterir (Gateway seviyesi gerçek platform değiştirici).",
+    description: "VR, PC, mobil veya web görünümünü seçip Discord’u yeniden yükleyebilirsin.",
     authors: [
         {
             name: "Cahit & Yagmur1337",
@@ -670,14 +578,13 @@ export default definePlugin({
             if (!event.repeat && event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === "KeyP") {
                 event.preventDefault();
                 event.stopPropagation();
-                syncPlatformState(true);
-                showToast("Platform durumu yenilendi (YağmurMelekFakeLogin)!", Toasts.Type.SUCCESS);
+                location.reload();
             }
         };
         document.addEventListener("keydown", keyListener, true);
 
         // Synchronize state locally on start without forcing Gateway reconnection!
-        syncPlatformState(false);
+        syncPlatformState();
     },
 
     stop() {

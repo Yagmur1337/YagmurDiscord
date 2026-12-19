@@ -10,7 +10,7 @@ export type YagmurMelekLanguage = "tr" | "en";
 
 function readLanguage(): YagmurMelekLanguage {
     try {
-        return VencordNative.settings.get().plugins?.YagmurMelekDCLanguage?.language === "en" ? "en" : "tr";
+        return YagmurDiscordNative.settings.get().plugins?.YagmurMelekDCLanguage?.language === "en" ? "en" : "tr";
     } catch {
         return "tr";
     }

@@ -127,7 +127,7 @@ function hookDesktopCaptureSources() {
     console.info("[YagmurMelekAllScreens] Discord ekran kaynağı IPC köprüsü hazır.");
 }
 
-console.log("[Vencord] Starting up...");
+console.log("[YagmurDiscord] Starting up...");
 
 // Our injector file at app/index.js
 const injectorPath = require.main!.filename;
@@ -245,10 +245,10 @@ if (!IS_VANILLA) {
         s.set("DANGEROUS_ENABLE_DEVTOOLS_ONLY_ENABLE_IF_YOU_KNOW_WHAT_YOURE_DOING", true);
     });
 
-    process.env.DATA_DIR = join(app.getPath("userData"), "..", "Vencord");
+    process.env.DATA_DIR = join(app.getPath("userData"), "..", "YagmurDiscord");
 } else {
-    console.log("[Vencord] Running in vanilla mode. Not loading Vencord");
+    console.log("[YagmurDiscord] Running in vanilla mode. Not loading YagmurDiscord");
 }
 
-console.log("[Vencord] Loading original Discord app.asar");
+console.log("[YagmurDiscord] Loading original Discord app.asar");
 require(require.main!.filename);

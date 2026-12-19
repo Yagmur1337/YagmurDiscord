@@ -4,84 +4,16 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import { clearErrorLogs, ErrorLogItem, getErrorLogs, recordError, subscribeToLogs } from "./errorLogStore";
 import { closeModal, Modal, openModal, React, showToast, Toasts } from "@webpack/common";
 
-export interface ErrorLogItem {
-    id: string;
-    timestamp: string;
-    type: "CRASH" | "ERROR" | "REJECTION" | "NATIVE";
-    context: string;
-    message: string;
-    stack?: string;
-    details?: string;
-}
-
-const STORAGE_KEY = "yagmurmelek_error_logs";
-const MAX_LOGS = 50;
+export { clearErrorLogs, ErrorLogItem, getErrorLogs, logCaughtError, saveErrorLog } from "./errorLogStore";
 
 export const ERROR_MODAL_KEY = "yagmurmelek-error-report-modal";
 
-export function getErrorLogs(): ErrorLogItem[] {
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return [];
-        const logs: ErrorLogItem[] = JSON.parse(raw);
-        // Older builds produced a fake crash entry from an unreliable
-        // beforeunload marker. It was not evidence of a Chromium crash.
-        return Array.isArray(logs)
-            ? logs.filter(log => log.details !== "Session marker was not cleanly unmounted.")
-            : [];
-    } catch {
-        return [];
-    }
-}
-
-export function saveErrorLog(item: ErrorLogItem) {
-    try {
-        const logs = getErrorLogs();
-        logs.unshift(item);
-        if (logs.length > MAX_LOGS) logs.length = MAX_LOGS;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(logs));
-    } catch {
-        try {
-            // In case quota is exceeded or storage issue, store just recent item
-            localStorage.setItem(STORAGE_KEY, JSON.stringify([item]));
-        } catch { }
-    }
-}
-
-export function clearErrorLogs() {
-    try {
-        localStorage.removeItem(STORAGE_KEY);
-    } catch { }
-}
-
 export function reportError(error: any, context = "Genel Hata", forcePopup = true) {
-    const message = getErrorMessage(error);
-    const stack = typeof error?.stack === "string" ? error.stack : "";
-    const now = new Date();
-    const timestamp = now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR");
-
-    const item: ErrorLogItem = {
-        id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        timestamp,
-        type: "ERROR",
-        context,
-        message,
-        stack,
-        details: safeSerialize({
-            userAgent: navigator.userAgent,
-            url: location.href,
-            time: timestamp,
-            reason: error
-        })
-    };
-
-    saveErrorLog(item);
-
-    if (forcePopup) {
-        openErrorReportModal(item);
-    }
+    const item = recordError(error, context);
+    if (forcePopup) openErrorReportModal(item);
 }
 
 async function copyTextToClipboard(text: string) {
@@ -112,37 +44,6 @@ async function copyTextToClipboard(text: string) {
     if (!copied) throw new Error("Panoya kopyalama izni kullanılamadı.");
 }
 
-function getErrorMessage(error: any): string {
-    if (typeof error === "string") return error;
-    if (typeof error?.message === "string" && error.message) return error.message;
-    if (typeof error?.name === "string" && error.name) {
-        const detail = safeSerialize(error);
-        return detail && detail !== "{}" ? `${error.name}: ${detail}` : error.name;
-    }
-    if (error == null) return String(error);
-    const detail = safeSerialize(error);
-    return detail && detail !== "{}" ? detail : String(error);
-}
-
-function safeSerialize(value: unknown): string {
-    try {
-        const seen = new WeakSet<object>();
-        return JSON.stringify(value, (_key, item) => {
-            if (typeof item === "bigint") return item.toString();
-            if (item && typeof item === "object") {
-                if (seen.has(item)) return "[Circular]";
-                seen.add(item);
-                if (item instanceof Error) {
-                    return { name: item.name, message: item.message, stack: item.stack };
-                }
-            }
-            return item;
-        }, 2) ?? String(value);
-    } catch {
-        try { return String(value); } catch { return "[Unserializable error]"; }
-    }
-}
-
 export function openErrorReportModal(item: ErrorLogItem) {
     closeModal(ERROR_MODAL_KEY);
     openModal(props => (
@@ -163,7 +64,7 @@ export function openErrorReportModal(item: ErrorLogItem) {
                         Hatanın Kaynağı:
                     </label>
                     <div style={{ background: "var(--background-secondary, #2b2d31)", padding: "8px 12px", borderRadius: "6px", fontSize: "13px", fontWeight: "600", color: "#5865f2" }}>
-                        {item.context}
+                        {item.context}{item.occurrences && ` ×${item.occurrences}`}
                     </div>
                 </div>
 
@@ -265,24 +166,33 @@ export function openErrorLogsModal() {
 }
 
 export function ErrorLogsViewer() {
-    const [logs, setLogs] = React.useState<ErrorLogItem[]>([]);
-
-    const refresh = React.useCallback(() => {
-        setLogs(getErrorLogs());
-    }, []);
-
+    const logs = React.useSyncExternalStore(subscribeToLogs, getErrorLogs);
+    const [scan, setScan] = React.useState<{ count: number; issues: string[]; missing: string[]; }>();
+    const [failure, setFailure] = React.useState("");
     React.useEffect(() => {
-        refresh();
-    }, [refresh]);
+        const controller = new AbortController();
+        import("./disabledPluginChecks")
+            .then(module => module.checkDisabledPlugins(controller.signal))
+            .then(result => {
+                if (!controller.signal.aborted) setScan(result);
+            }).catch(error => {
+                if (!controller.signal.aborted) setFailure(String(error));
+            });
+        return () => controller.abort();
+    }, []);
 
     const handleClear = () => {
         clearErrorLogs();
-        setLogs([]);
         showToast("Hata günlükleri temizlendi.", Toasts.Type.MESSAGE);
     };
 
     const handleCopyAll = async () => {
-        const text = logs.map(l => `[${l.timestamp}] [${l.type}] [${l.context}] ${l.message}\n${l.stack || ""}`).join("\n---\n");
+        const text = [
+            ...logs.map(l => `[${l.timestamp}] [${l.type}] [${l.context}${l.occurrences ? " ×" + l.occurrences : ""}] ${l.message}\n${l.stack || ""}`),
+            ...(scan?.issues.map(line => "[Kapalı · Olası uyumsuzluk] " + line) ?? []),
+            ...(scan?.missing.map(line => "[Kapalı · Modül bulunamadı, doğrulanamadı] " + line) ?? []),
+            failure
+        ].filter(Boolean).join("\n---\n");
         try {
             await copyTextToClipboard(text || "Günlük boş.");
             showToast("Tüm hata günlükleri kopyalandı!", Toasts.Type.SUCCESS);
@@ -297,7 +207,6 @@ export function ErrorLogsViewer() {
             throw new Error("Bu bir test hata penceresidir. Sistem hata yakalama mekanizmasını doğrulamak için üretilmiştir.");
         } catch (e: any) {
             reportError(e, "Test Hata Raporlayıcı", true);
-            refresh();
         }
     };
 
@@ -362,6 +271,21 @@ export function ErrorLogsViewer() {
                 </div>
             </div>
 
+            <div style={{ marginBottom: 16, overflowWrap: "anywhere", fontSize: 14, lineHeight: 1.6 }}>
+                <strong>Kapalı eklentiler · {scan ? `${scan.count} yama tarandı` : failure || "Taranıyor…"}</strong>
+                {scan && <>
+                    <details open={scan.issues.length > 0}>
+                        <summary style={{ cursor: "pointer" }}>Olası uyumsuzluklar ({scan.issues.length})</summary>
+                        Koşullu yamalar ve önceki değişikliklere bağlı eşleşmeler çalıştırılmadan denetlenir.
+                        {scan.issues.map((line, i) => <div key={i} style={{ color: "var(--text-warning)" }}>{line}</div>)}
+                    </details>
+                    <details>
+                        <summary style={{ cursor: "pointer" }}>Hedef modülü bulunamayan yamalar ({scan.missing.length})</summary>
+                        Modül henüz yüklenmemiş olabilir. İlgili ekranı açıp günlüğe dönerek tekrar tarayabilirsin.
+                        {scan.missing.map((line, i) => <div key={i}>{line}</div>)}
+                    </details>
+                </>}
+            </div>
             {logs.length === 0 ? (
                 <div style={{
                     background: "var(--background-secondary, #2b2d31)",
@@ -372,7 +296,6 @@ export function ErrorLogsViewer() {
                 }}>
                     <div style={{ fontSize: "32px", marginBottom: "8px" }}>✅</div>
                     <div style={{ fontSize: "14px", fontWeight: "600" }}>Kayıtlı herhangi bir hata bulunmuyor.</div>
-                    <div style={{ fontSize: "12px", marginTop: "4px" }}>Sistem sorunsuz ve kararlı çalışıyor.</div>
                 </div>
             ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -392,8 +315,8 @@ export function ErrorLogsViewer() {
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                                     <span style={{
-                                        background: log.type === "CRASH" ? "#f23f43" : "rgba(242, 63, 67, 0.2)",
-                                        color: log.type === "CRASH" ? "#ffffff" : "#f23f43",
+                                        background: log.type === "INFO" || log.type === "WARN" ? "var(--background-secondary)" : log.type === "CRASH" ? "#f23f43" : "rgba(242, 63, 67, 0.2)",
+                                        color: log.type === "INFO" ? "#78bbff" : log.type === "WARN" ? "#ffca62" : log.type === "CRASH" ? "#ffffff" : "#f23f43",
                                         padding: "1px 6px",
                                         borderRadius: "6px",
                                         fontSize: "11px",
@@ -402,14 +325,14 @@ export function ErrorLogsViewer() {
                                         {log.type}
                                     </span>
                                     <span style={{ fontWeight: "600", fontSize: "13px", color: "var(--text-normal, #dbdee1)" }}>
-                                        {log.context}
+                                        {log.context}{log.occurrences && ` ×${log.occurrences}`}
                                     </span>
                                 </div>
                                 <span style={{ fontSize: "11px", color: "var(--text-muted, #949ba4)" }}>
                                     {log.timestamp}
                                 </span>
                             </div>
-                            <div style={{ fontSize: "12px", color: "#f23f43", wordBreak: "break-word" }}>
+                            <div style={{ fontSize: "12px", color: log.type === "INFO" || log.type === "WARN" ? "var(--text-normal)" : "#f23f43", wordBreak: "break-word" }}>
                                 {log.message}
                             </div>
                         </div>
@@ -418,92 +341,4 @@ export function ErrorLogsViewer() {
             )}
         </section>
     );
-}
-
-export function logCaughtError(error: any, context = "Bileşen Hatası") {
-    try {
-        const message = getErrorMessage(error);
-        const stack = typeof error?.stack === "string" ? error.stack : "";
-        const now = new Date();
-        const timestamp = now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR");
-
-        const item: ErrorLogItem = {
-            id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-            timestamp,
-            type: "ERROR",
-            context,
-            message,
-            stack,
-            details: safeSerialize({
-                reason: error
-            })
-        };
-
-        saveErrorLog(item);
-    } catch { }
-}
-
-let isInitialized = false;
-
-/**
- * Initializes global error listeners. Session shutdown markers are not a
- * reliable crash signal: Discord reloads and app updates may skip beforeunload.
- */
-export function initCrashReporter() {
-    if (typeof window === "undefined" || isInitialized) return;
-    isInitialized = true;
-
-    // Catch global unhandled promise rejections
-    window.addEventListener("unhandledrejection", event => {
-        const err = event.reason;
-        reportError(err, "İşlenmeyen Promise Hatası (UnhandledRejection)", false);
-    });
-
-    // Catch global window errors
-    window.addEventListener("error", event => {
-        const err = event.error || new Error(event.message || "Bilinmeyen Pencere Hatası");
-        const context = event.filename ? `Pencere Hatası (${event.filename}:${event.lineno})` : "Genel Pencere Hatası";
-        reportError(err, context, false);
-    });
-
-    // Capture console.error calls safely into the error logs
-    try {
-        const originalConsoleError = console.error;
-        console.error = function (...args: any[]) {
-            try {
-                originalConsoleError.apply(console, args);
-            } catch { }
-
-            try {
-                const errObj = args.find(a => a instanceof Error);
-                let msg = "";
-                let stack = "";
-
-                if (errObj) {
-                    msg = errObj.message;
-                    stack = errObj.stack || "";
-                }
-
-                if (!msg) {
-                    const textArgs = args.filter(a => typeof a === "string" && !a.startsWith("background:") && !a.startsWith("color:"));
-                    msg = textArgs.join(" ").replace(/%c/g, "").trim();
-                }
-
-                if (!msg || msg.includes("Download the React DevTools") || msg.includes("[Fast Refresh]") || msg.includes("WebSocket connection to 'ws://localhost")) {
-                    return;
-                }
-
-                const now = new Date();
-                const item: ErrorLogItem = {
-                    id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-                    timestamp: now.toLocaleDateString("tr-TR") + " " + now.toLocaleTimeString("tr-TR"),
-                    type: "ERROR",
-                    context: "Konsol Hatası (console.error)",
-                    message: msg.slice(0, 1000),
-                    stack
-                };
-                saveErrorLog(item);
-            } catch { }
-        };
-    } catch { }
 }

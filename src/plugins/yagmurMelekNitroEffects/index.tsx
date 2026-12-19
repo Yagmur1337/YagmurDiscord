@@ -144,7 +144,7 @@ function SettingsAboutComponent() {
             const dataUrl = reader.result as string;
             setBannerUrl(dataUrl);
             settings.store.customBanner = dataUrl;
-            const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+            const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
             plugin?.updateDynamicStyles?.();
             const current = UserStore.getCurrentUser();
             if (current) {
@@ -158,7 +158,7 @@ function SettingsAboutComponent() {
     };
 
     const applyHardcodedStyles = () => {
-        const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+        const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
         const newStyle = {
             fontId,
             effectId,
@@ -178,7 +178,7 @@ function SettingsAboutComponent() {
     const clearBanner = () => {
         setBannerUrl("");
         settings.store.customBanner = "";
-        const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+        const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
         plugin?.updateDynamicStyles?.();
         const current = UserStore.getCurrentUser();
         if (current) {
@@ -191,7 +191,7 @@ function SettingsAboutComponent() {
 
     const clearStyle = () => {
         settings.store.displayNameStyles = "";
-        const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+        const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
         const current = UserStore.getCurrentUser();
         if (current) current.displayNameStyles = null;
         plugin?.updateDynamicStyles?.();
@@ -233,7 +233,7 @@ function SettingsAboutComponent() {
                         onChange={(val: string) => {
                             setBannerUrl(val);
                             settings.store.customBanner = val;
-                            const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+                            const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
                             plugin?.updateDynamicStyles?.();
                         }}
                         style={{ flex: 1 }}
@@ -512,29 +512,29 @@ export default definePlugin({
             find: 'type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_THEME_COLORS"',
             replacement: [
                 {
-                    match: /function (\i)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_THEME_COLORS",themeColors:\2\}\))/g,
-                    replace: "function $1($2){$self.onSetTryItOutThemeColors($2);$3"
+                    match: /(function(?: \i)?)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_THEME_COLORS",themeColors:\2\}\))/g,
+                    replace: "$1($2){$self.onSetTryItOutThemeColors($2);$3"
                 },
                 {
-                    match: /function (\i)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_BANNER",banner:\2\}\))/g,
-                    replace: "function $1($2){$self.onSetTryItOutBanner($2);$3"
+                    match: /(function(?: \i)?)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_BANNER",banner:\2\}\))/g,
+                    replace: "$1($2){$self.onSetTryItOutBanner($2);$3"
                 },
                 {
-                    match: /function (\i)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_AVATAR_DECORATION",avatarDecoration:\2\}\))/g,
-                    replace: "function $1($2){$self.onSetTryItOutAvatarDecoration($2);$3"
+                    match: /(function(?: \i)?)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_AVATAR_DECORATION",avatarDecoration:\2\}\))/g,
+                    replace: "$1($2){$self.onSetTryItOutAvatarDecoration($2);$3"
                 },
                 {
-                    match: /function (\i)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_DISPLAY_NAME_STYLES",displayNameStyles:\2\}\))/g,
-                    replace: "function $1($2){$self.onSetTryItOutDisplayNameStyles($2);$3"
+                    match: /(function(?: \i)?)\((\i)\)\{(\i\.h\.dispatch\(\{type:"USER_PROFILE_SETTINGS_SET_TRY_IT_OUT_DISPLAY_NAME_STYLES",displayNameStyles:\2\}\))/g,
+                    replace: "$1($2){$self.onSetTryItOutDisplayNameStyles($2);$3"
                 }
             ]
         },
         // 4. Profile update submit hook: intercept to auto-encode 3y3 and save banner
         {
-            find: "USER_PROFILE_UPDATE_START",
+            find: /getCurrentUser\(\)\?\.id;.{0,230}USER_PROFILE_UPDATE_START/,
             replacement: [
                 {
-                    match: /async function \i\((\i),(\i),(\i)\)\{let \i=\i\.default\.getCurrentUser\(\)\?\.id;/g,
+                    match: /async function(?: \i)?\((\i),(\i),(\i)\)\{let \i=\i\.default\.getCurrentUser\(\)\?\.id;(?=.{0,230}USER_PROFILE_UPDATE_START)/g,
                     replace: "$&$self.handleProfileSave($1,$2);"
                 }
             ]
@@ -885,11 +885,11 @@ export default definePlugin({
         return profile;
     },
 
+    // Keep premium styling in virtualMerge. Message senders need the real account tier.
     applyToCurrentUser() {
         try {
             const current = UserStore.getCurrentUser();
             if (current) {
-                current.premiumType = 2;
                 if (settings.store.displayNameStyles) {
                     try { current.displayNameStyles = JSON.parse(settings.store.displayNameStyles); } catch { }
                 }
@@ -1002,7 +1002,7 @@ export default definePlugin({
                     const newBio = (cleanBio.length > 0 ? cleanBio + " " : "") + encoded;
 
                     try {
-                        const actionMod = ((window as any).Vencord?.Webpack?.wreq?.("207803") as any);
+                        const actionMod = ((window as any).YagmurDiscord?.Webpack?.wreq?.("207803") as any);
                         if (actionMod?.gi) {
                             await actionMod.gi({ bio: newBio });
                         } else if (RestAPI?.patch) {
@@ -1031,8 +1031,8 @@ export default definePlugin({
 
             // Also check pending and tryItOut changes if banner or deco was selected!
             try {
-                const store = ((window as any).Vencord?.Webpack?.findStore?.("UserProfileSettingsStore")
-                    || ((window as any).Vencord?.Webpack?.wreq?.("836602") as any)?.A);
+                const store = ((window as any).YagmurDiscord?.Webpack?.findStore?.("UserProfileSettingsStore")
+                    || ((window as any).YagmurDiscord?.Webpack?.wreq?.("836602") as any)?.A);
                 const pending = store?.getPendingChanges?.() || {};
                 const tryItOut = store?.getTryItOutChanges?.() || {};
                 if (e.banner === undefined && (pending.pendingBanner !== undefined || tryItOut.tryItOutBanner !== undefined)) {
@@ -1140,7 +1140,7 @@ export default definePlugin({
                 onClick={e => {
                     e?.preventDefault?.();
                     e?.stopPropagation?.();
-                    const plugin = (window as any).Vencord?.Plugins?.plugins?.YagmurMelekNitroEffects;
+                    const plugin = (window as any).YagmurDiscord?.Plugins?.plugins?.YagmurMelekNitroEffects;
                     plugin?.saveAndApplyTryItOut?.();
                 }}
             >
@@ -1157,8 +1157,8 @@ export default definePlugin({
             let tryItOut: any = {};
             let pending: any = {};
             try {
-                const store = ((window as any).Vencord?.Webpack?.findStore?.("UserProfileSettingsStore")
-                    || ((window as any).Vencord?.Webpack?.wreq?.("836602") as any)?.A);
+                const store = ((window as any).YagmurDiscord?.Webpack?.findStore?.("UserProfileSettingsStore")
+                    || ((window as any).YagmurDiscord?.Webpack?.wreq?.("836602") as any)?.A);
                 if (store?.getTryItOutChanges) {
                     tryItOut = store.getTryItOutChanges() || {};
                 }
@@ -1367,17 +1367,14 @@ export default definePlugin({
             const current = UserStore.getCurrentUser();
             if (current) {
                 current.displayNameStyles = style;
-                current.premiumType = 2;
             }
 
             if (current) {
                 const profile = UserProfileStore.getUserProfile(current.id);
                 if (profile) {
                     (profile as any).displayNameStyles = style;
-                    profile.premiumType = 2;
                     if ((profile as any).user) {
                         (profile as any).user.displayNameStyles = style;
-                        (profile as any).user.premiumType = 2;
                     }
                 }
             }
@@ -1417,8 +1414,8 @@ export default definePlugin({
             // 2. Try UserProfileSettingsStore
             if (!style) {
                 try {
-                    const store = ((window as any).Vencord?.Webpack?.findStore?.("UserProfileSettingsStore")
-                        || ((window as any).Vencord?.Webpack?.wreq?.("836602") as any)?.A);
+                    const store = ((window as any).YagmurDiscord?.Webpack?.findStore?.("UserProfileSettingsStore")
+                        || ((window as any).YagmurDiscord?.Webpack?.wreq?.("836602") as any)?.A);
                     const tryItOut = store?.getTryItOutChanges?.() || {};
                     const pending = store?.getPendingChanges?.() || {};
                     style = tryItOut.tryItOutDisplayNameStyles || pending.pendingDisplayNameStyles;

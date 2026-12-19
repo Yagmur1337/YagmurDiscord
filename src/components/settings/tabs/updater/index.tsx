@@ -45,8 +45,8 @@ function VesktopSection() {
     return (
         <Flex className={Margins.bottom20} flexDirection="column" gap="1em">
             <Card variant="info">
-                <HeadingSecondary>{yagmurMelekTranslate("Vesktop & Vencord")}</HeadingSecondary>
-                <Paragraph>{yagmurMelekTranslate("Vesktop and Vencord are two separate things. This updater is for Vencord.")}</Paragraph>
+                <HeadingSecondary>{yagmurMelekTranslate("Vesktop & YagmurDiscord")}</HeadingSecondary>
+                <Paragraph>{yagmurMelekTranslate("Vesktop and YagmurDiscord are two separate things. This updater is for YagmurDiscord.")}</Paragraph>
                 <Paragraph className={Margins.top8}>
                     {yagmurMelekTranslate("You receive separate popups for Vesktop updates. You can also manually update by installing the") + " "}<Link href="https://vesktop.dev/install">{yagmurMelekTranslate("latest version")}</Link>.
                 </Paragraph>

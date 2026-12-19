@@ -199,7 +199,7 @@ export function buildThemeMenu() {
 
 export function buildThemeMenuEntries() {
     const { useQuickCss, enabledThemes } = useSettings(["useQuickCss", "enabledThemes"]);
-    const [themes] = useAwaiter(VencordNative.themes.getThemesList);
+    const [themes] = useAwaiter(YagmurDiscordNative.themes.getThemesList);
 
     return (
         <>
@@ -214,7 +214,7 @@ export function buildThemeMenuEntries() {
             <Menu.MenuItem
                 id="edit-quickcss"
                 label={yagmurMelekTranslate("Edit QuickCSS")}
-                action={() => VencordNative.quickCss.openEditor()}
+                action={() => YagmurDiscordNative.quickCss.openEditor()}
             />
             <Menu.MenuItem
                 id="manage-themes"

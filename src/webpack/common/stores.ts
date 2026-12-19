@@ -245,5 +245,5 @@ waitForStore("ThemeStore", m => {
     ThemeStore = m;
     // Importing this directly causes all webpack commons to be imported, which can easily cause circular dependencies.
     // For this reason, use a non import access here.
-    Vencord.Api.Themes.initQuickCssThemeStore(m);
+    YagmurDiscord.Api.Themes.initQuickCssThemeStore(m);
 });

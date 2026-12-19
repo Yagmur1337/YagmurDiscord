@@ -94,7 +94,7 @@ export default definePlugin({
     patches: [
         // Legacy User Profile Modal
         {
-            find: ".BOT_DATA_ACCESS?(",
+            find: /initialSection:\i=\i\.\i\.USER_INFO,onClose:\i\}/,
             replacement: [
                 {
                     match: /(?<=initialSection:\i=\i\.\i\.USER_INFO,onClose:\i\}=)(\i)/,

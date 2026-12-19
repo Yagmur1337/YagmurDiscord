@@ -25,7 +25,7 @@ waitFor(["dispatch", "subscribe"], m => {
     FluxDispatcher = m;
     // Importing this directly causes all webpack commons to be imported, which can easily cause circular dependencies.
     // For this reason, use a non import access here.
-    Vencord.Api.PluginManager.subscribeAllPluginsFluxEvents(m);
+    YagmurDiscord.Api.PluginManager.subscribeAllPluginsFluxEvents(m);
 
     const cb = () => {
         m.unsubscribe("CONNECTION_OPEN", cb);
@@ -107,8 +107,8 @@ interface ToastsExports {
     popToast(): void;
 }
 
-const ToastsExports = mapMangledModuleLazy(".currentToastMap.has(", {
-    showToast: filters.byCode(".currentToastMap.has("),
+const ToastsExports = mapMangledModuleLazy(/queuedToastsMap:new Map|\.currentToastMap\.has\(/, {
+    showToast: filters.byCode(/\.currentToastMap\.(?:get|has)\(/, "setState"),
     popToast: filters.byCode(".delete(")
 });
 
@@ -126,7 +126,20 @@ export const Toasts = {
     Position: ToastPosition,
     genId: () => (Math.random() || Math.random()).toString(36).slice(2),
 
-    show: ToastsExports.showToast,
+    show(data: ToastData) {
+        const { message, type, id, options } = data;
+        // Keep the public ToastData API while supplying Discord's current queue format.
+        const toast = {
+            ...data,
+            text: message,
+            toastKey: id,
+            variant: type === ToastType.FAILURE ? "critical" : type === ToastType.SUCCESS ? "success" : "default",
+            position: options?.position === ToastPosition.BOTTOM ? "bottom" : "top",
+            duration: options?.duration,
+            __dangerouslyRenderContent: options?.component == null ? undefined : () => options.component
+        };
+        ToastsExports.showToast(toast);
+    },
     pop: ToastsExports.popToast,
     create: createToast,
 };
@@ -263,7 +276,7 @@ export const UserProfileActions = findByPropsLazy("openUserProfileModal", "close
 export const InviteActions = findByPropsLazy("resolveInvite");
 export const ChannelActionCreators = findByPropsLazy("openPrivateChannel");
 
-export const IconUtils: t.IconUtils = findByPropsLazy("getGuildBannerURL", "getUserAvatarURL");
+export const IconUtils: t.IconUtils = findByPropsLazy("getGuildBannerURL", "getUserAvatarURL", "getChannelIconURL");
 
 export const ExpressionPickerStore: t.ExpressionPickerStore = mapMangledModuleLazy("expression-picker-last-active-view", {
     openExpressionPicker: filters.byCode(/setState\({activeView:(?:(?!null)\i),activeViewType:/),

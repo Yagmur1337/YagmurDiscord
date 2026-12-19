@@ -9,7 +9,7 @@ import { PluginNative } from "@utils/types";
 import { React } from "@webpack/common";
 
 export function OCR({ address }: { address?: string; }) {
-    const native = VencordNative.pluginHelpers.YagmurMelekExtras as PluginNative<typeof import("./native")>;
+    const native = YagmurDiscordNative.pluginHelpers.YagmurMelekExtras as PluginNative<typeof import("./native")>;
     const canvas = React.useRef<HTMLCanvasElement>(null);
     const original = React.useRef<HTMLCanvasElement | undefined>(undefined);
     const start = React.useRef<{ x: number; y: number; } | undefined>(undefined);

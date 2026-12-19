@@ -60,7 +60,7 @@ export default definePlugin({
             noWarn: true,
             predicate: () => settings.store.bothStyles,
             replacement: {
-                match: /"(?:username|dot)"===\i(?!\.\i)/g,
+                match: /"(?:username|dot)"===\i(?:\.\i\.roleStyle)?(?![\w$.])/g,
                 replace: "true",
             },
         },

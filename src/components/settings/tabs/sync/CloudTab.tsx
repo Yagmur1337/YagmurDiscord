@@ -74,7 +74,7 @@ function CloudSetupSection() {
             <SectionHeading text="Cloud Integrations" />
 
             <Paragraph size="md" className={Margins.bottom20}>
-                {yagmurMelekTranslate("Vencord comes with a cloud integration that adds goodies like settings sync across devices. It") + " "}<Link href="https://vencord.dev/cloud/privacy">{yagmurMelekTranslate("respects your privacy")}</Link>{yagmurMelekTranslate(", and the") + " "}<Link href="https://github.com/Vencord/Backend">{yagmurMelekTranslate("source code")}</Link> {yagmurMelekTranslate("is AGPL 3.0 licensed so you can host it yourself.")}</Paragraph>
+                {yagmurMelekTranslate("YagmurDiscord comes with a cloud integration that adds goodies like settings sync across devices. It") + " "}<Link href="https://vencord.dev/cloud/privacy">{yagmurMelekTranslate("respects your privacy")}</Link>{yagmurMelekTranslate(", and the") + " "}<Link href="https://github.com/Vencord/Backend">{yagmurMelekTranslate("source code")}</Link> {yagmurMelekTranslate("is AGPL 3.0 licensed so you can host it yourself.")}</Paragraph>
             <FormSwitch
                 key="backend"
                 title={yagmurMelekTranslate("Enable Cloud Integrations")}
@@ -130,7 +130,7 @@ function SettingsSyncSection() {
                 <FormSwitch
                     key="cloud-sync"
                     title={yagmurMelekTranslate("Enable Settings Sync")}
-                    description={yagmurMelekTranslate("Save your Vencord settings to the cloud so you can easily keep them the same on all your devices")}
+                    description={yagmurMelekTranslate("Save your YagmurDiscord settings to the cloud so you can easily keep them the same on all your devices")}
                     value={cloud.settingsSync}
                     onChange={v => { cloud.settingsSync = v; }}
                     disabled={!cloud.authenticated}

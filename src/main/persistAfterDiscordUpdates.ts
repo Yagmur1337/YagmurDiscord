@@ -39,18 +39,18 @@ export function patchLatest(): boolean {
         if (latestVersion === currentVersion) return false;
 
         const oldResources = join(discordPath, currentVersion, "resources");
-        const oldVencordAsar = join(oldResources, "app.asar");
+        const oldYagmurDiscordAsar = join(oldResources, "app.asar");
 
         const resources = join(discordPath, latestVersion, "resources");
         const newAppAsar = join(resources, "app.asar");
         const newAppAsarBackup = join(resources, "_app.asar");
 
-        if (!existsSync(oldVencordAsar) || !existsSync(newAppAsar) || existsSync(newAppAsarBackup)) return false;
+        if (!existsSync(oldYagmurDiscordAsar) || !existsSync(newAppAsar) || existsSync(newAppAsarBackup)) return false;
 
         console.info(`[YagmurMelekDc] Discord güncellemesi tespit edildi (${currentVersion} -> ${latestVersion}). Otomatik kuruluyor...`);
 
         renameSync(newAppAsar, newAppAsarBackup);
-        copyFileSync(oldVencordAsar, newAppAsar);
+        copyFileSync(oldYagmurDiscordAsar, newAppAsar);
         console.info(`[YagmurMelekDc] ${latestVersion} sürümüne YagmurMelekDc başarıyla enjekte edildi!`);
         return true;
     } catch (err) {

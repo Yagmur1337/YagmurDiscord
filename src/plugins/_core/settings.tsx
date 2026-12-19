@@ -6,7 +6,7 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { BackupRestoreIcon, CloudIcon, LogIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
-import { BackupAndRestoreTab, CloudTab, ErrorLogsTab, PatchHelperTab, PluginsTab, ThemesTab, UpdaterTab, VencordTab } from "@components/settings/tabs";
+import { BackupAndRestoreTab, CloudTab, ErrorLogsTab, PatchHelperTab, PluginsTab, ThemesTab, UpdaterTab, YagmurDiscordTab } from "@components/settings/tabs";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
@@ -78,7 +78,7 @@ const settings = definePluginSettings({
             { label: yagmurMelekTranslate("At the very bottom"), value: "bottom" },
         ] as { label: string; value: SettingsLocation; default?: boolean; }[]
     },
-    includeVencordInfoWhenCopying: {
+    includeYagmurDiscordInfoWhenCopying: {
         type: OptionType.BOOLEAN,
         description: yagmurMelekTranslate("Ayarlar sayfasının sol altındaki sürüm bilgisine tıklandığında Yağmur Discord bilgilerini de kopyala"),
         default: true
@@ -98,7 +98,7 @@ export default definePlugin({
             find: "#{intl::COPY_VERSION}",
             replacement: [
                 {
-                    match: /"text-xxs\/normal".{0,300}?(?=null!=(\i)&&(.{0,20}\i\.\i.{0,200}?,children:).{0,15}?("span"),{className:(\i\.\i),children:\["Build Override: ",\1\.id,\i\]\}\)\}\))/,
+                    match: /"(?:footnote|text-xxs)\/normal".{0,300}?(?=null!=(\i)&&(.{0,20}\i\.\i.{0,200}?,children:).{0,15}?("span"),{className:(\i\.\i),children:\["Build Override: ",\1\.id,\i\]\}\)\}\))/,
                     replace: (m, _buildOverride, makeRow, component, className) => {
                         return `${m},$self.makeInfoElements(${component},${className}).map(e=>${makeRow}e})),`;
                     }
@@ -151,46 +151,46 @@ export default definePlugin({
         if (originalLayoutBuilder.key !== "$Root") return layout;
         if (!Array.isArray(layout)) return layout;
 
-        if (layout.some(s => s?.key === "vencord_section")) return layout;
+        if (layout.some(s => s?.key === "yagmurdiscord_section")) return layout;
 
         const { buildEntry } = this;
 
-        const vencordEntries: SettingsLayoutNode[] = [
+        const yagmurdiscordEntries: SettingsLayoutNode[] = [
             buildEntry({
-                key: "vencord_main",
+                key: "yagmurdiscord_main",
                 title: "YagmurMelekDc",
                 panelTitle: "YagmurMelekDc",
-                Component: VencordTab,
+                Component: YagmurDiscordTab,
                 Icon: MainSettingsIcon
             }),
             buildEntry({
-                key: "vencord_plugins",
+                key: "yagmurdiscord_plugins",
                 title: yagmurMelekTranslate("Plugins"),
                 Component: PluginsTab,
                 Icon: PluginsIcon
             }),
             buildEntry({
-                key: "vencord_themes",
+                key: "yagmurdiscord_themes",
                 title: yagmurMelekTranslate("Themes"),
                 Component: ThemesTab,
                 Icon: PaintbrushIcon
             }),
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
-                key: "vencord_updater",
+                key: "yagmurdiscord_updater",
                 title: yagmurMelekTranslate("Updater"),
                 panelTitle: "YagmurMelekDc Güncelleyici",
                 Component: UpdaterTab,
                 Icon: UpdaterIcon
             }),
             buildEntry({
-                key: "vencord_cloud",
+                key: "yagmurdiscord_cloud",
                 title: yagmurMelekTranslate("Cloud"),
                 panelTitle: "YagmurMelekDc Cloud",
                 Component: CloudTab,
                 Icon: CloudIcon
             }),
             buildEntry({
-                key: "vencord_backup_restore",
+                key: "yagmurdiscord_backup_restore",
                 title: yagmurMelekTranslate("Backup & Restore"),
                 Component: BackupAndRestoreTab,
                 Icon: BackupRestoreIcon
@@ -203,7 +203,7 @@ export default definePlugin({
                 Icon: LogIcon
             }),
             !IS_STANDALONE && PatchHelperTab && buildEntry({
-                key: "vencord_patch_helper",
+                key: "yagmurdiscord_patch_helper",
                 title: yagmurMelekTranslate("Patch Helper"),
                 Component: PatchHelperTab,
                 Icon: PatchHelperIcon
@@ -215,7 +215,7 @@ export default definePlugin({
                 if (Object.values(FallbackSectionTypes).includes(section)) return null;
 
                 return buildEntry({
-                    key: `vencord_deprecated_custom_${section}`,
+                    key: `yagmurdiscord_deprecated_custom_${section}`,
                     title: label,
                     Component: element,
                     Icon: section === "Vesktop" ? VesktopSettingsIcon : PlaceholderIcon
@@ -223,11 +223,11 @@ export default definePlugin({
             })
         ].filter(isTruthy);
 
-        const vencordSection: SettingsLayoutNode = {
-            key: "vencord_section",
+        const yagmurdiscordSection: SettingsLayoutNode = {
+            key: "yagmurdiscord_section",
             type: LayoutTypes.SECTION,
             useTitle: () => "YagmurMelekDc",
-            buildLayout: () => vencordEntries
+            buildLayout: () => yagmurdiscordEntries
         };
 
         const { settingsLocation } = settings.store;
@@ -250,7 +250,7 @@ export default definePlugin({
             idx += 1;
         }
 
-        layout.splice(idx, 0, vencordSection);
+        layout.splice(idx, 0, yagmurdiscordSection);
 
         return layout;
     },
@@ -260,12 +260,12 @@ export default definePlugin({
     customEntries: [] as EntryOptions[],
 
     get electronVersion() {
-        return VencordNative.native.getVersions().electron || window.legcord?.electron || null;
+        return YagmurDiscordNative.native.getVersions().electron || window.legcord?.electron || null;
     },
 
     get chromiumVersion() {
         try {
-            return VencordNative.native.getVersions().chrome
+            return YagmurDiscordNative.native.getVersions().chrome
                 // @ts-expect-error Typescript will add userAgentData IMMEDIATELY
                 || navigator.userAgentData?.brands?.find(b => b.brand === "Chromium" || b.brand === "Google Chrome")?.version
                 || null;
@@ -285,7 +285,7 @@ export default definePlugin({
     getInfoRows() {
         const { electronVersion, chromiumVersion, additionalInfo } = this;
 
-        const rows = [`Vencord ${gitHash}${additionalInfo}`];
+        const rows = [`YagmurDiscord ${gitHash}${additionalInfo}`];
 
         if (electronVersion) rows.push(`Electron ${electronVersion}`);
         if (chromiumVersion) rows.push(`Chromium ${chromiumVersion}`);
@@ -294,7 +294,7 @@ export default definePlugin({
     },
 
     getInfoString() {
-        if (!settings.store.includeVencordInfoWhenCopying) return "";
+        if (!settings.store.includeYagmurDiscordInfoWhenCopying) return "";
         return "\n" + this.getInfoRows().join("\n");
     },
 

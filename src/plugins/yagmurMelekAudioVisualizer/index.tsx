@@ -130,7 +130,7 @@ async function fetchAudioBlob(src: string): Promise<string | null> {
 
     if (IS_DISCORD_DESKTOP) {
         try {
-            const native = VencordNative.pluginHelpers.YagmurMelekAudioVisualizer as PluginNative<typeof import("./native")>;
+            const native = YagmurDiscordNative.pluginHelpers.YagmurMelekAudioVisualizer as PluginNative<typeof import("./native")>;
             if (native?.readAttachment) {
                 const bytes = await native.readAttachment(src);
                 if (bytes && bytes.length > 0) {
@@ -325,7 +325,7 @@ export default definePlugin({
             find: "}renderPlayIcon(){",
             replacement: [
                 {
-                    match: /this\.renderAudio\(\):this\.renderVideo\(\)/,
+                    match: /this\.renderAudio\(\):this\.renderVideo\(\i?\)/,
                     replace: "$&,$self.renderVisualizer(this)",
                 },
             ],

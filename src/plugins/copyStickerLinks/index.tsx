@@ -56,7 +56,7 @@ function buildMenuItem(sticker: PartialSticker, addBottomSeparator: boolean) {
                     label={yagmurMelekTranslate("Open Sticker Link")}
                     leadingAccessory={{ type: "icon", icon: LinkIcon }}
                     trailingIndicator={{ type: "icon", icon: TopRightArrow }}
-                    action={() => VencordNative.native.openExternal(getUrl(sticker))}
+                    action={() => YagmurDiscordNative.native.openExternal(getUrl(sticker))}
                 />
             </Menu.MenuGroup>
             {addBottomSeparator && <Menu.MenuSeparator />}

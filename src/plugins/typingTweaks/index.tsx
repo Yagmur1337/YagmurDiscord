@@ -53,7 +53,7 @@ const settings = definePluginSettings({
 export const buildSeveralUsers = ErrorBoundary.wrap(function buildSeveralUsers({ users, count, guildId }: { users: User[], count: number; guildId: string; }) {
     return (
         <>
-            {users.slice(0, count).map(user => (
+            {users.slice(0, 2).map(user => (
                 <React.Fragment key={user.id}>
                     <TypingUser user={user} guildId={guildId} />
                     {", "}
@@ -95,6 +95,8 @@ const TypingUser = ErrorBoundary.wrap(function TypingUser({ user, guildId }: Typ
     );
 }, { noop: true });
 
+const SeveralUsers = buildSeveralUsers;
+
 export default definePlugin({
     name: "TypingTweaks",
     description: yagmurMelekTranslate("Show avatars and role colours in the typing indicator"),
@@ -124,13 +126,6 @@ export default definePlugin({
                     // check by typeof so if the variable is not defined due to other patch failing, it won't throw a ReferenceError
                     replace: "$&typingUserObjects: $1 || typeof typingUserObjects === 'undefined' ? [] : typingUserObjects,"
                 },
-                {
-                    // Adds the alternative formatting for several users typing
-                    // users.length > 3 && (component = intl(key))
-                    match: /(&&\(\i=)\i\.\i\.format\(\i\.\i#{intl::SEVERAL_USERS_TYPING_STRONG},\{\}\)/,
-                    replace: "$1$self.buildSeveralUsers({ users: arguments[0]?.typingUserObjects, count: arguments[0]?.typingUserObjects?.length - 2, guildId: arguments[0]?.channel?.guild_id })",
-                    predicate: () => settings.store.alternativeFormatting
-                }
             ]
         }
     ],
@@ -158,7 +153,9 @@ export default definePlugin({
 
     renderTypingUsers: ErrorBoundary.wrap(({ guildId, users, children }: PropsWithChildren<{ guildId: string, users: User[]; }>) => {
         try {
-            if (!Array.isArray(children)) {
+            if (settings.store.alternativeFormatting && users?.length > 3)
+                return <SeveralUsers users={users} count={users.length - 2} guildId={guildId} />;
+            if (!users?.length || !Array.isArray(children)) {
                 return children;
             }
 
@@ -168,6 +165,7 @@ export default definePlugin({
                 if (c.type !== "strong" && !(typeof c !== "string" && !React.isValidElement(c))) return c;
 
                 const user = users[element++];
+                if (!user) return c;
                 return <TypingUser key={user.id} guildId={guildId} user={user} />;
             });
         } catch (e) {

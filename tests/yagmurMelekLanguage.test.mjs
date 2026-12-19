@@ -7,7 +7,7 @@ let serial = 0;
 async function language(value) {
     const settings = { plugins: { YagmurMelekDCLanguage: { language: value }, YagmurMelekQuiet: { enabled: true, mode: 1 }, YagmurMelekDeck: { enabled: true } } };
     const before = structuredClone(settings);
-    globalThis.VencordNative = { settings: { get: () => settings } };
+    globalThis.YagmurDiscordNative = { settings: { get: () => settings } };
     const module = await import('data:text/javascript;base64,' + Buffer.from(result.outputFiles[0].text + `\n// instance ${serial++}`).toString('base64'));
     assert.deepEqual(settings, before);
     return module.yagmurMelekTranslate;

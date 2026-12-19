@@ -52,7 +52,7 @@ async function doUploadThemes(files: ArrayLike<File>) {
         return new Promise<void>((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => {
-                VencordNative.themes.uploadTheme(name, reader.result as string)
+                YagmurDiscordNative.themes.uploadTheme(name, reader.result as string)
                     .then(resolve)
                     .catch(reject);
             };
@@ -119,7 +119,7 @@ export function LocalThemesTab() {
     if (IS_WEB) useDropFile(refreshLocalThemes);
 
     async function refreshLocalThemes() {
-        const themes = await VencordNative.themes.getThemesList();
+        const themes = await YagmurDiscordNative.themes.getThemesList();
         setUserThemes(themes);
     }
 
@@ -166,7 +166,7 @@ export function LocalThemesTab() {
                             ) : (
                                 <QuickAction
                                     text="Open Themes Folder"
-                                    action={() => VencordNative.themes.openFolder()}
+                                    action={() => YagmurDiscordNative.themes.openFolder()}
                                     Icon={FolderIcon}
                                 />
                             )}
@@ -177,7 +177,7 @@ export function LocalThemesTab() {
                         />
                         <QuickAction
                             text="Edit QuickCSS"
-                            action={() => VencordNative.quickCss.openEditor()}
+                            action={() => YagmurDiscordNative.quickCss.openEditor()}
                             Icon={PaintbrushIcon}
                         />
 
@@ -199,7 +199,7 @@ export function LocalThemesTab() {
                             onChange={enabled => onLocalThemeChange(theme.fileName, enabled)}
                             onDelete={async () => {
                                 onLocalThemeChange(theme.fileName, false);
-                                await VencordNative.themes.deleteTheme(theme.fileName);
+                                await YagmurDiscordNative.themes.deleteTheme(theme.fileName);
                                 refreshLocalThemes();
                             }}
                             theme={theme}

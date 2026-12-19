@@ -37,7 +37,7 @@ try {
     assert.deepEqual(form, {text:'go:chosen text:3',saved:{count:3}});
     assert.deepEqual(await run('module.exports={async start(api){try{await api.settings.set({x:1});api.show("UNSAFE")}catch{api.show("denied")}}}'), {text:'denied'});
     const isolation = await run(`module.exports={async start(api){
-        const result={node:typeof require,process:typeof process,document:typeof document,bridge:typeof VencordNative};
+        const result={node:typeof require,process:typeof process,document:typeof document,bridge:typeof YagmurDiscordNative};
         try{await fetch('https://example.com/yagmurmelekdc-test');result.network='open'}catch{result.network='blocked'}
         try{indexedDB.open('test');result.storage='open'}catch{result.storage='blocked'}
         api.show(JSON.stringify(result));

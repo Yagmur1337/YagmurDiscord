@@ -39,7 +39,7 @@ import { getCurrentUserInfo, getReviews, readNotification } from "./reviewDbApi"
 import { settings } from "./settings";
 import { cl, showToast } from "./utils";
 
-const DMSideBarClasses = findCssClassesLazy("widgetPreviews");
+
 const ProfileCardClasses = findCssClassesLazy("cardsList", "firstCardContainer", "card", "container");
 const ProfileCardContainerClasses = findCssClassesLazy("innerContainer", "icons", "icon", "displayCount", "displayCountText", "displayCountTextColor", "breadcrumb");
 const ProfileCardOverlayClasses = findCssClassesLazy("overlay", "isPrivate", "outer");
@@ -90,7 +90,7 @@ export default definePlugin({
             // DM profile sidebar
             find: ".SIDEBAR,disableToolbar:",
             replacement: {
-                match: /user:(\i),widgets:.{0,100}?\}\),(?=.{0,100}unownedWishlistItems:\i,wishlistId:\i)/,
+                match: /user:(\i),widgets:.{0,100}?\}\),(?=.{0,600}profileOwner:\1,unownedWishlistItems:\i,wishlistId:\i)/,
                 replace: "$&$self.renderProfileComponent({user:$1,isSideBar:true}),"
             }
         },
@@ -136,7 +136,7 @@ export default definePlugin({
                         cancelText: yagmurMelekTranslate("Appeal"),
                         confirmText: "Ok",
                         onCancel: async () =>
-                            VencordNative.native.openExternal(
+                            YagmurDiscordNative.native.openExternal(
                                 "https://reviewdb.mantikafasi.dev/api/redirect?"
                                 + new URLSearchParams({
                                     token: Auth.token!,
@@ -221,7 +221,7 @@ export default definePlugin({
         );
 
         return isSideBar
-            ? <div className={DMSideBarClasses.widgetPreviews}>{reviewsSection}</div>
+            ? <div className="vc-reviewdb-sidebar" style={{ marginBlock: 8 }}>{reviewsSection}</div>
             : reviewsSection;
     }, { noop: true })
 });

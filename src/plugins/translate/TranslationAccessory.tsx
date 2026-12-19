@@ -44,7 +44,7 @@ export function TranslationAccessory({ message }: { message: Message; }) {
 
     useEffect(() => {
         // Ignore MessageLinkEmbeds messages
-        if ((message as any).vencordEmbeddedBy) return;
+        if ((message as any).yagmurdiscordEmbeddedBy) return;
 
         TranslationSetters.set(message.id, setTranslation);
 

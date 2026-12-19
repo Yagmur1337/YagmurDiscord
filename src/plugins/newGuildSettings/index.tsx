@@ -138,7 +138,7 @@ export default definePlugin({
         {
             find: "{joinGuild:",
             replacement: {
-                match: /guildId:(\i),lurker:(\i).{0,20}}\)\);/,
+                match: /await \i\.\i\.put\({url:\i\.\i\.GUILD_JOIN\((\i)\),query:{lurker:(\i),[^;]{0,500}\);/,
                 replace: (m, guildId, lurker) => `${m}if(!${lurker})$self.applyDefaultSettings(${guildId});`
             }
         }

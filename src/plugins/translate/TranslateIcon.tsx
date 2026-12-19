@@ -49,7 +49,7 @@ function AutoTranslateConfirmModal(props: RenderModalProps) {
     return (
         <ConfirmModal
             {...props}
-            title={yagmurMelekTranslate("Vencord Auto-Translate Enabled")}
+            title={yagmurMelekTranslate("YagmurDiscord Auto-Translate Enabled")}
             subtitle={yagmurMelekTranslate("You just enabled Auto Translate! Any message will automatically be translated before being sent.")}
             confirmText="Disable Auto-Translate"
             onConfirm={() => settings.store.autoTranslate = false}

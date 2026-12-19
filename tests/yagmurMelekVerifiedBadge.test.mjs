@@ -33,10 +33,10 @@ test('SYSTEM_TAG patch injects verified badge directly after username span', () 
     
     assert.ok(canonRegex.test(sampleDiscordCode), 'Patch regex must match Discord username span');
     
-    const replaced = sampleDiscordCode.replace(canonRegex, '$&Vencord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),');
-    assert.ok(replaced.includes('children:[(0,n.jsx)("span",{children:u,className:c()(props.className,d)}),Vencord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),clanTag,botTag]'));
+    const replaced = sampleDiscordCode.replace(canonRegex, '$&YagmurDiscord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),');
+    assert.ok(replaced.includes('children:[(0,n.jsx)("span",{children:u,className:c()(props.className,d)}),YagmurDiscord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),clanTag,botTag]'));
 
     const sampleDiscordCodeWithThree = 'return(0,n.jsxs)("h3",{children:[(0,n.jsx)("span",{children:u,className:c()(props.className,a.b,d)}),clanTag,botTag]})';
-    const replacedThree = sampleDiscordCodeWithThree.replace(canonRegex, '$&Vencord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),');
-    assert.ok(replacedThree.includes('children:[(0,n.jsx)("span",{children:u,className:c()(props.className,a.b,d)}),Vencord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),clanTag,botTag]'));
+    const replacedThree = sampleDiscordCodeWithThree.replace(canonRegex, '$&YagmurDiscord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),');
+    assert.ok(replacedThree.includes('children:[(0,n.jsx)("span",{children:u,className:c()(props.className,a.b,d)}),YagmurDiscord.Plugins.plugins.YagmurMelekVerifiedBadge.renderMessageVerifiedBadge(arguments[0]),clanTag,botTag]'));
 });

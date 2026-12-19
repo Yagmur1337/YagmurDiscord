@@ -20,7 +20,7 @@ import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import { getUserSettingLazy } from "@api/UserSettings";
 import ErrorBoundary from "@components/ErrorBoundary";
-import VencordToolboxPlugin from "@plugins/vencordToolbox";
+import YagmurDiscordToolboxPlugin from "@plugins/yagmurdiscordToolbox";
 import { Devs } from "@utils/constants";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import definePlugin, { OptionType } from "@utils/types";
@@ -58,10 +58,10 @@ const settings = definePluginSettings({
         description: yagmurMelekTranslate("Where to show the game activity toggle button"),
         options: [
             { label: yagmurMelekTranslate("Next to Mute/Deafen"), value: "PANEL", default: true },
-            { label: yagmurMelekTranslate("Vencord Toolbox"), value: "TOOLBOX" }
+            { label: yagmurMelekTranslate("YagmurDiscord Toolbox"), value: "TOOLBOX" }
         ],
         get hidden() {
-            return !isPluginEnabled(VencordToolboxPlugin.name);
+            return !isPluginEnabled(YagmurDiscordToolboxPlugin.name);
         }
     }
 });
@@ -121,7 +121,7 @@ function GameActivityToggleButton(props: { nameplate?: any; }) {
 
     const buttonRef = useRef<HTMLButtonElement | null>(null);
 
-    if (location !== "PANEL" && isPluginEnabled(VencordToolboxPlugin.name)) return null;
+    if (location !== "PANEL" && isPluginEnabled(YagmurDiscordToolboxPlugin.name)) return null;
 
     const buttonProps = {
         tooltipText: showCurrentGame ? "Disable Game Activity" : "Enable Game Activity",

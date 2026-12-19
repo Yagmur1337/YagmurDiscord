@@ -7,7 +7,7 @@ globalThis.__musicCache = data;
 globalThis.IS_DISCORD_DESKTOP = true;
 let requests = [];
 const catalog = [{ type: 'file', name: 'song.mp3', size: 3, sha: 'a'.repeat(40) }];
-globalThis.VencordNative = { pluginHelpers: { YagmurMelekDeck: { readLibraryFile: async file => {
+globalThis.YagmurDiscordNative = { pluginHelpers: { YagmurMelekDeck: { readLibraryFile: async file => {
     requests.push(file);
     return file === 'catalog.json' ? new TextEncoder().encode(JSON.stringify(catalog)) : new Uint8Array([1, 2, 3]);
 } } } };

@@ -53,9 +53,9 @@ export default definePlugin({
             // channel mentions
             find: 'className:"channelMention",children:[null!=',
             replacement: {
-                match: /onClick:(\i)(?=,.{0,30}className:"channelMention".+?(\i)\.inContent)/,
+                match: /onClick:(\i)(?=,[^}]{0,260}className:"channelMention".+?(\i)\.inContent)/,
                 replace: (_, onClick, props) => ""
-                    + `onClick:(vcDoubleClickEvt)=>$self.shouldRunOnClick(vcDoubleClickEvt,${props})&&${onClick}()`,
+                    + `onClick:(vcDoubleClickEvt)=>$self.shouldRunOnClick(vcDoubleClickEvt,${props})&&${onClick}?.(vcDoubleClickEvt)`,
             }
         }
     ],

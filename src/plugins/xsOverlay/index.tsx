@@ -98,8 +98,8 @@ const settings = definePluginSettings({
         type: OptionType.NUMBER,
         description: yagmurMelekTranslate("Websocket port"),
         default: 42070,
-        async onChange() {
-            await start();
+        onChange() {
+            if (running) start();
         }
     },
     preferUDP: {
@@ -175,19 +175,59 @@ const settings = definePluginSettings({
     },
 });
 
-let socket: WebSocket;
+let socket: WebSocket | undefined;
+let pending: Promise<boolean> | undefined;
+let retryAt = 0;
+let offline = false;
+let running = false;
 
-async function start() {
-    if (socket) socket.close();
-    socket = new WebSocket(`ws://127.0.0.1:${settings.store.webSocketPort ?? 42070}/?client=Vencord`);
-    return new Promise((resolve, reject) => {
-        socket.onopen = resolve;
-        socket.onerror = reject;
-        setTimeout(reject, 3000);
-    });
+function disconnect() {
+    const old = socket;
+    socket = undefined;
+    pending = undefined;
+    retryAt = 0;
+    old?.close();
 }
 
-const Native = VencordNative.pluginHelpers.XSOverlay as PluginNative<typeof import("./native")>;
+function connect(): Promise<boolean> {
+    if (!running || Date.now() < retryAt) return Promise.resolve(false);
+    if (socket?.readyState === WebSocket.OPEN) return Promise.resolve(true);
+    if (pending) return pending;
+    const port = settings.store.webSocketPort ?? 42070;
+    const client = socket = new WebSocket(`ws://127.0.0.1:${port}/?client=YagmurDiscord`);
+    pending = new Promise<boolean>(resolve => {
+        const finish = (ok: boolean) => {
+            clearTimeout(timer);
+            client.onopen = client.onerror = client.onclose = null;
+            if (socket === client) {
+                pending = undefined;
+                if (!ok) {
+                    socket = undefined;
+                    retryAt = Date.now() + 30000;
+                    if (!offline) logger.error(`XSOverlay bağlantısı kurulamadı (localhost:${port}). Uygulamayı ve bağlantı noktasını kontrol et.`);
+                }
+                offline = !ok;
+            }
+            resolve(ok && socket === client);
+            if (!ok) client.close();
+        };
+        const timer = setTimeout(() => finish(false), 3000);
+        client.onopen = () => finish(true);
+        client.onerror = client.onclose = () => finish(false);
+    });
+    return pending;
+}
+
+function start() {
+    disconnect();
+    running = true;
+    offline = false;
+    if (IS_WEB || !settings.store.preferUDP) {
+        try { void connect(); } catch (error) { logger.error("XSOverlay", error); }
+    }
+}
+
+const Native = YagmurDiscordNative.pluginHelpers.XSOverlay as PluginNative<typeof import("./native")>;
 
 export default definePlugin({
     name: "XSOverlay",
@@ -305,8 +345,9 @@ export default definePlugin({
     start,
 
     stop() {
-        socket.close();
-        Native.closeSocket();
+        running = false;
+        disconnect();
+        if (!IS_WEB) Native.closeSocket();
     },
 
     settingsAboutComponent: () => (
@@ -326,8 +367,9 @@ function shouldIgnoreForChannelType(channel: Channel) {
 function sendMsgNotif(titleString: string, content: string, message: Message) {
     fetch(`https://cdn.discordapp.com/avatars/${message.author.id}/${message.author.avatar}.png?size=128`)
         .then(response => response.blob())
-        .then(blob => new Promise<string>(resolve => {
+        .then(blob => new Promise<string>((resolve, reject) => {
             const r = new FileReader();
+            r.onerror = () => reject(r.error);
             r.onload = () => resolve((r.result as string).split(",")[1]);
             r.readAsDataURL(blob);
         })).then(result => {
@@ -342,11 +384,11 @@ function sendMsgNotif(titleString: string, content: string, message: Message) {
                 content: content,
                 useBase64Icon: true,
                 icon: result,
-                sourceApp: "Vencord"
+                sourceApp: "YagmurDiscord"
             };
 
-            sendToOverlay(msgData);
-        });
+            return sendToOverlay(msgData);
+        }).catch(error => logger.error("XSOverlay", error));
 }
 
 function sendOtherNotif(content: string, titleString: string) {
@@ -361,25 +403,25 @@ function sendOtherNotif(content: string, titleString: string) {
         content: content,
         useBase64Icon: false,
         icon: "default",
-        sourceApp: "Vencord"
+        sourceApp: "YagmurDiscord"
     };
-    sendToOverlay(msgData);
+    void sendToOverlay(msgData).catch(error => logger.error("XSOverlay", error));
 }
 
 async function sendToOverlay(notif: NotificationObject) {
+    if (!running) return;
     if (!IS_WEB && settings.store.preferUDP) {
-        Native.sendToOverlay(notif);
+        await Native.sendToOverlay(notif);
         return;
     }
     const apiObject: ApiObject = {
-        sender: "Vencord",
+        sender: "YagmurDiscord",
         target: "xsoverlay",
         command: "SendNotification",
         jsonData: JSON.stringify(notif),
         rawData: null
     };
-    if (socket.readyState !== socket.OPEN) await start();
-    socket.send(JSON.stringify(apiObject));
+    if (await connect() && socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(apiObject));
 }
 
 function shouldNotify(message: Message, channel: string) {

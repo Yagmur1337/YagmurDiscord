@@ -26,7 +26,7 @@ import ErrorBoundary from "@components/ErrorBoundary";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { debounce } from "@shared/debounce";
-import { gitRemote } from "@shared/vencordUserAgent";
+import { gitRemote } from "@shared/yagmurdiscordUserAgent";
 import { classNameFactory } from "@utils/css";
 import { yagmurMelekTranslate } from "@utils/yagmurMelekLanguage";
 import { proxyLazy } from "@utils/lazy";
@@ -269,10 +269,12 @@ export default function PluginModal({ plugin, onRestartNeeded, onClose, transiti
                     </div>
                 )}
 
+                {(hasSettings || !plugin.settingsAboutComponent) && (
                     <section>
                         <Heading tag="h3" className={classes(Margins.top16, Margins.bottom8)}>{yagmurMelekTranslate("Settings")}</Heading>
                         {renderSettings()}
                     </section>
+                )}
                 </div>
             </ErrorBoundary>
         </Modal>

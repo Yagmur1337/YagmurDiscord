@@ -32,7 +32,7 @@ export default definePlugin({
             // Same find as RoleColorEverywhere chatbox mentions
             find: '"text":"locked"',
             replacement: {
-                match: /(hidePersonalInformation\).+?)(if\(null!=\i\){.+?return \i)(?=})/,
+                match: /(hidePersonalInformation\)[^;]{0,900};)(if\(null!=\i\)\{.{0,1400}?\}return\(0,\i\.jsx\)\(\i,\{id:\i,name:\i,targetRef:\i,onContextMenu:\i\}\))(?=})/,
                 replace: "$1return $self.UserMentionComponent({...arguments[0],originalComponent:()=>{$2}});"
             }
         }

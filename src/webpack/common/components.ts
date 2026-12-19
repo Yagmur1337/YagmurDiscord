@@ -32,9 +32,9 @@ import { waitForComponent } from "./internal";
 
 export const Forms = {
     // TODO: Stop using this and use Heading/Paragraph directly
-    /** @deprecated use Heading from Vencord */
+    /** @deprecated use Heading from YagmurDiscord */
     FormTitle: Heading,
-    /** @deprecated use Paragraph from Vencord */
+    /** @deprecated use Paragraph from YagmurDiscord */
     FormText: Paragraph,
     /** @deprecated don't use this */
     FormSection: "section" as never, // Backwards compat since Vesktop uses this
@@ -43,11 +43,11 @@ export const Forms = {
 };
 
 // TODO: Stop using this and use Paragraph/Span directly
-/** @deprecated use Paragraph, Span, or BaseText from Vencord */
+/** @deprecated use Paragraph, Span, or BaseText from YagmurDiscord */
 export const Text = TextCompat;
-/** @deprecated use Button from Vencord */
+/** @deprecated use Button from YagmurDiscord */
 export const Button = ButtonCompat;
-/** @deprecated Use FormSwitch from Vencord */
+/** @deprecated Use FormSwitch from YagmurDiscord */
 export const Switch = FormSwitchCompat as never;
 
 export const Checkbox = waitForComponent<t.Checkbox>("Checkbox", filters.componentByCode('"data-toggleable-component":"checkbox'));
@@ -107,7 +107,7 @@ export const ScrollerAuto = LazyComponent(() => createScroller?.(scrollerClasses
 export const ListScrollerThin = LazyComponent(() => createListScroller(listScrollerClasses.thin, listScrollerClasses.fade, "", ResizeObserver));
 export const ListScrollerAuto = LazyComponent(() => createListScroller(listScrollerClasses.auto, listScrollerClasses.fade, "", ResizeObserver));
 
-export const FocusLock = waitForComponent<t.FocusLock>("FocusLock", filters.componentByCode(".containerRef,{keyboardModeEnabled:"));
+export const FocusLock = waitForComponent<t.FocusLock>("FocusLock", filters.componentByCode(/\.containerRef,\{(?:disableReturn|keyboardModeEnabled):/));
 
 export let useToken: t.useToken;
 waitFor(m => {

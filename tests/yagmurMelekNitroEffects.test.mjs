@@ -18,7 +18,7 @@ test("module 202639 leadingAction regex matches Önizlemeden Çık and leaves mo
     assert.equal(canonRegex.test(modalDialogCode), false, "Must NOT match in modal dialogs where leadingAction is absent");
 });
 
-test("Patch 1 and Patch 2 ensure valid spacing and never produce returnVencord", () => {
+test("Patch 1 and Patch 2 ensure valid spacing and never produce returnYagmurDiscord", () => {
     const minifiedMod1 = 'emPremiumPerks:function(e){return(0,p.RM)(p.x,e)},canUsePremiumProfileCustomization:function(e){return(0,p.RM)(p.cS,e)}';
     const r1 = /canUsePremiumProfileCustomization:function\((\i)\)\{return\s*/g;
     const canonR1 = new RegExp(r1.source.replaceAll('\\i', '(?:[A-Za-z_$][\\w$]*)'), 'g');

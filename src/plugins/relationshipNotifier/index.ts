@@ -35,7 +35,7 @@ export default definePlugin({
         {
             find: "removeRelationship:(",
             replacement: {
-                match: /(removeRelationship:\((\i),\i,\i\)=>)/,
+                match: /(removeRelationship:\((\i),\i,\i(?:,\i)?\)=>)/,
                 replace: "$1($self.removeFriend($2),0)||"
             }
         },

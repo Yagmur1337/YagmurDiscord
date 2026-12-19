@@ -90,7 +90,7 @@ function ContributorModal({ user, modalProps }: { user: User; modalProps: Render
                     )
                     : (
                         <Forms.FormText>
-                            {yagmurMelekTranslate("This person has not made any plugins. They likely") + " "}{ContributedHyperLink} {yagmurMelekTranslate("to Vencord in other ways!")}</Forms.FormText>
+                            {yagmurMelekTranslate("This person has not made any plugins. They likely") + " "}{ContributedHyperLink} {yagmurMelekTranslate("to YagmurDiscord in other ways!")}</Forms.FormText>
                     )
             }
         >

@@ -71,7 +71,7 @@ export const filters = {
             return stringMatches(Function.prototype.toString.call(m), parsedCode);
         };
 
-        filter.$$vencordProps = [...code];
+        filter.$$yagmurdiscordProps = [...code];
         return filter;
     },
     byStoreName: (name: StoreNameFilter): FilterFn => m =>
@@ -93,7 +93,7 @@ export const filters = {
             return false;
         };
 
-        filter.$$vencordProps = [...code];
+        filter.$$yagmurdiscordProps = [...code];
         return filter;
     },
 
@@ -223,7 +223,8 @@ export function handleModuleNotFound(method: string, ...filter: unknown[]) {
 }
 
 /**
- * Find the first module that matches the filter
+ * Find the first module that matches the filter.
+ * Rspack omits loaded on cache entries. Only an explicit false means still loading.
  */
 export const find = traceFunction("find", function find(filter: FilterFn, { isIndirect = false, isWaitFor = false, topLevelOnly = false }: { isIndirect?: boolean; isWaitFor?: boolean; topLevelOnly?: boolean; } = {}) {
     if (IS_ANTI_CRASH_TEST) return null;
@@ -233,7 +234,7 @@ export const find = traceFunction("find", function find(filter: FilterFn, { isIn
 
     for (const key in cache) {
         const mod = cache[key];
-        if (!mod?.loaded || mod.exports == null) continue;
+        if (mod?.exports == null || mod.loaded === false) continue;
 
         if (filter(mod.exports)) {
             return isWaitFor ? [mod.exports, key] : mod.exports;
@@ -263,7 +264,7 @@ export function findAll(filter: FilterFn, { topLevelOnly = false }: { topLevelOn
     const ret = [] as any[];
     for (const key in cache) {
         const mod = cache[key];
-        if (!mod?.loaded || mod.exports == null) continue;
+        if (mod?.exports == null || mod.loaded === false) continue;
 
         if (filter(mod.exports))
             ret.push(mod.exports);
@@ -312,7 +313,7 @@ export const findBulk = traceFunction("findBulk", function findBulk(...filterFns
     outer:
     for (const key in cache) {
         const mod = cache[key];
-        if (!mod?.loaded || mod.exports == null) continue;
+        if (mod?.exports == null || mod.loaded === false) continue;
 
         for (let j = 0; j < length; j++) {
             const filter = filters[j];
@@ -424,7 +425,8 @@ export function LazyComponentWebpack<T extends object = any>(factory: () => any,
 }
 
 /**
- * Find the first module that matches the filter, lazily
+ * Find the first module that matches the filter.
+ * Rspack omits loaded on cache entries. Only an explicit false means still loading., lazily
  */
 export function findLazy(filter: FilterFn) {
     if (IS_REPORTER) lazyWebpackSearchHistory.push(["find", [filter]]);

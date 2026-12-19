@@ -130,7 +130,16 @@ const DefaultSettings: Settings = {
     }
 };
 
-const settings = !IS_REPORTER ? VencordNative.settings.get() : {} as Settings;
+const settings = !IS_REPORTER ? YagmurDiscordNative.settings.get() : {} as Settings;
+if (settings.plugins?.VencordToolbox) {
+    settings.plugins.YagmurDiscordToolbox ??= settings.plugins.VencordToolbox;
+    delete settings.plugins.VencordToolbox;
+}
+const previousSettings = settings.plugins?.Settings;
+if (previousSettings?.includeVencordInfoWhenCopying != null) {
+    previousSettings.includeYagmurDiscordInfoWhenCopying ??= previousSettings.includeVencordInfoWhenCopying;
+    delete previousSettings.includeVencordInfoWhenCopying;
+}
 mergeDefaults(settings, DefaultSettings);
 
 export const SettingsStore = new SettingsStoreClass(settings, {
@@ -175,7 +184,7 @@ export const SettingsStore = new SettingsStoreClass(settings, {
 if (!IS_REPORTER) {
     SettingsStore.addGlobalChangeListener((_, path) => {
         SettingsStore.plain.cloud.settingsSyncVersion = Date.now();
-        VencordNative.settings.set(SettingsStore.plain, path);
+        YagmurDiscordNative.settings.set(SettingsStore.plain, path);
     });
 }
 

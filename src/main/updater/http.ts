@@ -20,7 +20,7 @@ import { fetchBuffer, fetchJson } from "@main/utils/http";
 import { newerVersion } from "@plugins/yagmurMelekUpdater/package";
 import { HYPER_VERSION } from "@plugins/yagmurMelekUpdater/version";
 import { IpcEvents } from "@shared/IpcEvents";
-import { VENCORD_USER_AGENT } from "@shared/vencordUserAgent";
+import { YAGMURDISCORD_USER_AGENT } from "@shared/yagmurdiscordUserAgent";
 import { ipcMain } from "electron";
 import { writeFile } from "fs/promises";
 import { join } from "path";
@@ -28,7 +28,7 @@ import { join } from "path";
 import gitHash from "~git-hash";
 import gitRemote from "~git-remote";
 
-import { serializeErrors, VENCORD_FILES } from "./common";
+import { serializeErrors, YAGMURDISCORD_FILES } from "./common";
 
 const API_BASE = `https://api.github.com/repos/${gitRemote}`;
 let PendingUpdates = [] as [string, string][];
@@ -39,7 +39,7 @@ async function githubGet<T = any>(endpoint: string) {
             Accept: "application/vnd.github+json",
             // "All API requests MUST include a valid User-Agent header.
             // Requests with no User-Agent header will be rejected."
-            "User-Agent": VENCORD_USER_AGENT
+            "User-Agent": YAGMURDISCORD_USER_AGENT
         }
     });
 }
@@ -83,7 +83,7 @@ async function fetchUpdates() {
             return false;
 
         data.assets?.forEach(({ name, browser_download_url }: { name: string; browser_download_url: string; }) => {
-            if (VENCORD_FILES.some(s => name.startsWith(s))) {
+            if (YAGMURDISCORD_FILES.some(s => name.startsWith(s))) {
                 PendingUpdates.push([name, browser_download_url]);
             }
         });

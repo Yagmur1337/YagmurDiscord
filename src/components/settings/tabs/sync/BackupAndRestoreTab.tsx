@@ -36,7 +36,7 @@ function BackupAndRestoreTab() {
                 </Card>
 
                 <Text variant="text-md/normal" className={Margins.bottom8}>
-                    {yagmurMelekTranslate("You can import and export your Vencord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover your settings after reinstalling Vencord or Discord.")}</Text>
+                    {yagmurMelekTranslate("You can import and export your YagmurDiscord settings as a JSON file. This allows you to easily transfer your settings to another device, or recover your settings after reinstalling YagmurDiscord or Discord.")}</Text>
 
                 <Heading tag="h4">{yagmurMelekTranslate("Settings Export contains:")}</Heading>
                 <Text variant="text-md/normal" className={Margins.bottom8}>

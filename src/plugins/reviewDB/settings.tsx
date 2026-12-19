@@ -63,7 +63,7 @@ export const settings = definePluginSettings({
                 <Button
                     variant="positive"
                     onClick={() => {
-                        VencordNative.native.openExternal("https://github.com/sponsors/mantikafasi");
+                        YagmurDiscordNative.native.openExternal("https://github.com/sponsors/mantikafasi");
                     }}
                 >
                     {yagmurMelekTranslate("Support ReviewDB development")}</Button>
@@ -74,7 +74,7 @@ export const settings = definePluginSettings({
                     if (token)
                         url += "/api/redirect?token=" + encodeURIComponent(token);
 
-                    VencordNative.native.openExternal(url);
+                    YagmurDiscordNative.native.openExternal(url);
                 }}>
                     {yagmurMelekTranslate("ReviewDB website")}</Button>
 

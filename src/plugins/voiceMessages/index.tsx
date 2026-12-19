@@ -83,7 +83,7 @@ export default definePlugin({
 
     patches: [
         {
-            find: "#{intl::PAUSE_VOICE_MESSAGE_A11Y_LABEL}",
+            find: /onVolumeChange:[^}]{0,100}waveform:[^}]{0,180}playbackCacheKey:/,
             replacement: {
                 match: /(?<=\i=)(?=\i\.memo\(.{0,50}?=1,onVolumeChange:[^}]+?waveform:[^}]+?playbackCacheKey:)/,
                 replace: "$self.VoiceMessage=",

@@ -581,7 +581,7 @@
         "VcNarrator": {
             "enabled": false
         },
-        "VencordToolbox": {
+        "YagmurDiscordToolbox": {
             "enabled": false
         },
         "ViewIcons": {
@@ -621,7 +621,7 @@
         "Settings": {
             "enabled": true,
             "settingsLocation": "aboveNitro",
-            "includeVencordInfoWhenCopying": true
+            "includeYagmurDiscordInfoWhenCopying": true
         },
         "ConcatenatedComponentExtractor": {
             "enabled": true

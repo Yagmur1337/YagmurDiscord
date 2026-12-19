@@ -311,7 +311,7 @@ function FakePlatformSettingsComponent() {
             const tag = encodePlatform3y3(activeList);
             const newBio = (currentBio + tag).trim();
 
-            const actionMod = ((window as any).Vencord?.Webpack?.wreq?.("207803") as any);
+            const actionMod = ((window as any).YagmurDiscord?.Webpack?.wreq?.("207803") as any);
             if (actionMod?.gi) {
                 await actionMod.gi({ bio: newBio });
                 showToast("✨ Fake platformlar başarıyla Discord profilinize senkronize edildi! Diğer tüm YagmurMelek kullanıcıları profilinizde bu simgeleri görecek.", Toasts.Type.SUCCESS);

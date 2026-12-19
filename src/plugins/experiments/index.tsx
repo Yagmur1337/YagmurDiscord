@@ -141,7 +141,7 @@ export default definePlugin({
                     {yagmurMelekTranslate("Experiments are unreleased Discord features. They might not work, or even break your client or get your account disabled.")}</Paragraph>
 
                 <Paragraph>
-                    {yagmurMelekTranslate("Only use experiments if you know what you're doing. Vencord is not responsible for any damage caused by enabling experiments. If you don't know what an experiment does, ignore it. Do not ask us what experiments do either, we probably don't know.")}</Paragraph>
+                    {yagmurMelekTranslate("Only use experiments if you know what you're doing. YagmurDiscord is not responsible for any damage caused by enabling experiments. If you don't know what an experiment does, ignore it. Do not ask us what experiments do either, we probably don't know.")}</Paragraph>
 
                 <Paragraph>
                     <b>{yagmurMelekTranslate("You cannot use server-side features like checking the \"Send to Client\" box.")}</b>

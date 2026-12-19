@@ -7,7 +7,7 @@
 import { createHash } from "crypto";
 
 export const REQUIRED_FILES = ["patcher.js", "preload.js", "renderer.js", "renderer.css"];
-const allowedFile = /^(?:(?:patcher|preload|renderer|vencordDesktopMain|vencordDesktopPreload|vencordDesktopRenderer)\.(?:js|css)(?:\.LEGAL\.txt)?|LICENSE)$/;
+const allowedFile = /^(?:(?:patcher|preload|renderer|yagmurdiscordDesktopMain|yagmurdiscordDesktopPreload|yagmurdiscordDesktopRenderer)\.(?:js|css)(?:\.LEGAL\.txt)?|LICENSE)$/;
 
 export function newerVersion(candidate: string, current: string) {
     if (!/^\d+\.\d+\.\d+$/.test(candidate) || !/^\d+\.\d+\.\d+$/.test(current)) return false;

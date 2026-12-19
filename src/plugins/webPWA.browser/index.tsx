@@ -131,7 +131,7 @@ export default definePlugin({
             this.ctrl.abort();
             this.ctrl = new AbortController();
             window.addEventListener("message", ({ data }) => {
-                if (data?.type === "vencord:keybinds" && _keybinds) {
+                if (data?.type === "yagmurdiscord:keybinds" && _keybinds) {
                     const { meta } = data;
                     if (meta in _keybinds) _keybinds[meta].onTrigger();
                 }
